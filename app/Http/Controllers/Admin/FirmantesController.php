@@ -112,8 +112,9 @@ class FirmantesController extends Controller
 
     public function destroy($id)
     {
-        $firmante = FirmanteActa::findOrFail($id);
+        $firmante = FirmanteActa::with('user')->findOrFail($id);
         $nombreCompleto = $firmante->nombre_completo;
+        $user = $firmante->user;
 
         // Eliminar imagen del acta si existe en disco
         $certificatePath = storage_path("app/public/actas/acta_firmada_{$firmante->codigo_verificacion}.png");
@@ -124,8 +125,13 @@ class FirmantesController extends Controller
         // Eliminar el registro del firmante
         $firmante->delete();
 
+        // Si tenía una cuenta de usuario asociada (y no es administrador), eliminarla también del sistema
+        if ($user && !$user->roles()->whereIn('name', ['admin', 'superadmin'])->exists()) {
+            $user->delete();
+        }
+
         return redirect()->route('admin.firmantes.index')
-            ->with('success', "La firma y registro de {$nombreCompleto} ha sido eliminada correctamente.");
+            ->with('success', "La firma y el registro de {$nombreCompleto} han sido eliminados correctamente del sistema.");
     }
 
     public function exportarCsv(): StreamedResponse
