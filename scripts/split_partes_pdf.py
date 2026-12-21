@@ -18,8 +18,8 @@ def slugify(text: str) -> str:
 
 
 INSTRUMENT_PATTERN = re.compile(
-    r"^(flute|flauta|viol[ií]n\s*ii|viol[ií]n\s*i|viol[ií]n|viola|violoncello|violonchelo|cello|"
-    r"contrabass|contrabajo|piano|percusi[oó]n|percussion|voz|voice|soprano|tenor|alto|bajo|guitarra|guitar)"
+    r"^(flute|flauta|viol[ií]n\s*ii|viol[ií]n\s*i|viol[ií]n|viola|violoncello|violonchelo|violon\w*|cello|"
+    r"contrabass|contrabajo|contr\w*|piano|percusi[oó]n|percussion|voz|voice|soprano|tenor|alto|bajo|guitarra|guitar)"
     r"(?:\s+(\d+))?$",
     re.IGNORECASE,
 )
@@ -34,12 +34,12 @@ def normalize_instrument(raw: str) -> str:
     if re.match(r"^viol[ií]n\s*i$", low):
         return "Violín I"
     if re.match(r"^viol[ií]n$", low):
-        return "Violín I"
+        return "Violín"
     if low == "viola":
         return "Viola"
-    if low in ("violoncello", "violonchelo", "cello"):
+    if low.startswith("violon") or low == "cello":
         return "Cello"
-    if low in ("contrabass", "contrabajo"):
+    if low.startswith("contr"):
         return "Contrabajo"
     if low == "piano":
         return "Piano"
@@ -58,6 +58,7 @@ def split_with_pymupdf(input_pdf: str, output_dir: str):
     doc = pymupdf.open(input_pdf)
     parts = []
     flute_count = 0
+    violin_count = 0
 
     for i, page in enumerate(doc):
         blocks = page.get_text("blocks")
@@ -84,6 +85,9 @@ def split_with_pymupdf(input_pdf: str, output_dir: str):
             if detected == "Flauta":
                 flute_count += 1
                 label = "Flauta I" if flute_count == 1 else "Flauta II"
+            elif detected == "Violín":
+                violin_count += 1
+                label = "Violín I" if violin_count == 1 else "Violín II"
             else:
                 label = detected
             parts.append((label, [i]))
@@ -115,6 +119,7 @@ def split_with_pypdf(input_pdf: str, output_dir: str):
     reader = PdfReader(input_pdf)
     parts = []
     flute_count = 0
+    violin_count = 0
 
     for i, page in enumerate(reader.pages):
         text = page.extract_text() or ""
@@ -140,6 +145,9 @@ def split_with_pypdf(input_pdf: str, output_dir: str):
             if detected == "Flauta":
                 flute_count += 1
                 label = "Flauta I" if flute_count == 1 else "Flauta II"
+            elif detected == "Violín":
+                violin_count += 1
+                label = "Violín I" if violin_count == 1 else "Violín II"
             else:
                 label = detected
             parts.append((label, [i]))

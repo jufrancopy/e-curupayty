@@ -142,8 +142,8 @@ class NavidadIpsSeeder extends Seeder
                 'titulo' => 'Dulce espera',
                 'tipo' => 'cantado',
                 'tonalidad' => 'C#m',
-                'partes_match' => null,
-                'mp3_match' => null,
+                'partes_match' => 'Dulce espera',
+                'mp3_match' => 'Dulce espera',
                 'full_match' => 'Dulce espera',
             ],
             [
