@@ -429,7 +429,7 @@
                             <td>
                                 @if($obra->audio_path)
                                     <div style="display: flex; flex-direction: column; gap: 0.3rem;">
-                                        <audio controls preload="metadata" class="mini-audio" src="{{ route('admin.proyectos.obras.archivo', [$proyecto, $obra, 'audio']) }}"></audio>
+                                        <audio controls preload="none" class="mini-audio" src="{{ route('admin.proyectos.obras.archivo', [$proyecto, $obra, 'audio']) }}"></audio>
                                         <a href="{{ route('admin.proyectos.obras.archivo', [$proyecto, $obra, 'audio']) }}" target="_blank" style="font-size: 0.72rem; color: var(--accent-gold); text-decoration: none;">
                                             <i class="fa-solid fa-headphones"></i> {{ basename($obra->audio_path) }}
                                         </a>
