@@ -787,8 +787,8 @@
             <div class="kpi-card">
                 <div class="kpi-lbl">🎼 Atriles Propios</div>
                 <div class="kpi-val" style="color: #4ade80;">
-                    {{ $tAtrilesPropios }}
-                    <span style="font-size: 0.76rem; color: #fbbf24; font-weight: 600;">· Faltan {{ $tAtrilesFaltan }}</span>
+                    <span id="kpi-atriles-propios">{{ $tAtrilesPropios }}</span>
+                    <span style="font-size: 0.76rem; color: #fbbf24; font-weight: 600;">· Faltan <span id="kpi-atriles-faltan">{{ $tAtrilesFaltan }}</span></span>
                 </div>
             </div>
             <div class="kpi-card">
@@ -882,13 +882,16 @@
                                 @endif
                             </td>
                             <td>
-                                <form action="{{ route('admin.proyectos.tecnica.toggle_atril', [$proyecto, $t]) }}" method="POST" style="display:inline;">
-                                    @csrf
-                                    <button type="submit" class="pill {{ $t->lleva_atril_propio ? 'pill-ok' : 'pill-warn' }}" style="cursor:pointer;" title="Clic para marcar si el músico lleva su propio atril">
-                                        <i class="fa-solid {{ $t->lleva_atril_propio ? 'fa-square-check' : 'fa-regular fa-square' }}"></i>
-                                        {{ $t->lleva_atril_propio ? 'Lleva atril' : 'Falta atril' }}
-                                    </button>
-                                </form>
+                                <button
+                                    type="button"
+                                    class="pill {{ $t->lleva_atril_propio ? 'pill-ok' : 'pill-warn' }}"
+                                    style="cursor:pointer;"
+                                    onclick="toggleAtrilAjax({{ $t->id }}, this)"
+                                    title="Clic para marcar si el músico lleva su propio atril"
+                                >
+                                    <i class="fa-solid {{ $t->lleva_atril_propio ? 'fa-square-check' : 'fa-regular fa-square' }}"></i>
+                                    <span>{{ $t->lleva_atril_propio ? 'Lleva atril' : 'Falta atril' }}</span>
+                                </button>
                             </td>
                             <td style="font-size: 0.85rem; color: #e2e8f0;">
                                 {{ $t->tipo_microfono ?: '—' }}
@@ -923,6 +926,7 @@
                                     'requiere_plug' => $t->requiere_plug,
                                     'requiere_retorno' => $t->requiere_retorno,
                                     'requiere_atril' => $t->requiere_atril,
+                                    'lleva_atril_propio' => $t->lleva_atril_propio,
                                     'requiere_silla' => $t->requiere_silla,
                                     'ubicacion_escenario' => $t->ubicacion_escenario,
                                     'notas' => $t->notas,
@@ -1575,6 +1579,7 @@
         <form id="form-editar-tecnica" method="POST">
             @csrf
             @method('PUT')
+            <input type="hidden" name="has_atril_propio_field" value="1">
             <div style="display: grid; grid-template-columns: 80px 1fr 90px; gap: 0.75rem;">
                 <div class="form-group">
                     <label class="form-label">Canal #</label>
@@ -1617,7 +1622,10 @@
                     <input type="checkbox" name="requiere_retorno" id="edit-tec-retorno" value="1"> 🔊 Retorno
                 </label>
                 <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem; cursor:pointer;">
-                    <input type="checkbox" name="requiere_atril" id="edit-tec-atril" value="1"> 🎼 Atril
+                    <input type="checkbox" name="requiere_atril" id="edit-tec-atril" value="1"> 🎼 Requiere Atril
+                </label>
+                <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem; cursor:pointer;">
+                    <input type="checkbox" name="lleva_atril_propio" id="edit-tec-atril-propio" value="1"> ☑ Lleva Atril Propio
                 </label>
                 <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem; cursor:pointer;">
                     <input type="checkbox" name="requiere_silla" id="edit-tec-silla" value="1"> 🪑 Silla
@@ -1854,9 +1862,42 @@
         document.getElementById('edit-tec-plug').checked = !!t.requiere_plug;
         document.getElementById('edit-tec-retorno').checked = !!t.requiere_retorno;
         document.getElementById('edit-tec-atril').checked = !!t.requiere_atril;
+        const atrilPropio = document.getElementById('edit-tec-atril-propio');
+        if (atrilPropio) atrilPropio.checked = !!t.lleva_atril_propio;
         document.getElementById('edit-tec-silla').checked = !!t.requiere_silla;
         document.getElementById('edit-tec-notas').value = t.notas || '';
         openModal('modal-editar-tecnica');
+    }
+
+    async function toggleAtrilAjax(itemId, btn) {
+        btn.disabled = true;
+        btn.style.opacity = '0.6';
+        try {
+            const res = await fetch(`/admin/proyectos/${proyectoId}/tecnica/${itemId}/toggle-atril`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': @json(csrf_token()),
+                },
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+
+            btn.className = 'pill ' + (data.lleva_atril_propio ? 'pill-ok' : 'pill-warn');
+            btn.innerHTML = data.lleva_atril_propio
+                ? '<i class="fa-solid fa-square-check"></i> <span>Lleva atril</span>'
+                : '<i class="fa-regular fa-square"></i> <span>Falta atril</span>';
+
+            const elPropios = document.getElementById('kpi-atriles-propios');
+            const elFaltan = document.getElementById('kpi-atriles-faltan');
+            if (elPropios) elPropios.textContent = data.propios;
+            if (elFaltan) elFaltan.textContent = data.faltan;
+        } catch (err) {
+            alert('Error al guardar el estado del atril. Recargá la página e intentá de nuevo.');
+        } finally {
+            btn.disabled = false;
+            btn.style.opacity = '1';
+        }
     }
 
     function openEditCostoModal(c) {

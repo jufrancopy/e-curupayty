@@ -261,5 +261,27 @@ class ProyectosModuleTest extends TestCase
         $item->refresh();
         $this->assertFalse($item->tecnico_tiene_microfono);
         $this->assertEquals('Necesito un Samson adicional', $item->tecnico_nota);
+
+        // Toggle atril via AJAX on 2 independent channels and verify both stay checked
+        $item2 = $proyecto->tecnicaItems()->create([
+            'canal' => 2,
+            'instrumento' => 'Viola',
+            'musico_nombre' => 'Francisco Núñez',
+            'cantidad' => 1,
+            'lleva_atril_propio' => false,
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.proyectos.tecnica.toggle_atril', [$proyecto, $item]))
+            ->assertOk()
+            ->assertJson(['ok' => true, 'lleva_atril_propio' => true, 'propios' => 1, 'faltan' => 1]);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.proyectos.tecnica.toggle_atril', [$proyecto, $item2]))
+            ->assertOk()
+            ->assertJson(['ok' => true, 'lleva_atril_propio' => true, 'propios' => 2, 'faltan' => 0]);
+
+        $this->assertTrue($item->fresh()->lleva_atril_propio);
+        $this->assertTrue($item2->fresh()->lleva_atril_propio);
     }
 }

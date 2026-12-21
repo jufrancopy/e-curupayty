@@ -63,7 +63,7 @@ class ProyectoTecnicaController extends Controller
             'notas' => 'nullable|string|max:300',
         ]);
 
-        $item->update([
+        $updatePayload = [
             'canal' => $validated['canal'] ?? $item->canal,
             'instrumento' => $validated['instrumento'],
             'musico_nombre' => $validated['musico_nombre'] ?? null,
@@ -74,11 +74,16 @@ class ProyectoTecnicaController extends Controller
             'requiere_plug' => $request->boolean('requiere_plug'),
             'requiere_retorno' => $request->boolean('requiere_retorno'),
             'requiere_atril' => $request->boolean('requiere_atril'),
-            'lleva_atril_propio' => $request->boolean('lleva_atril_propio'),
             'requiere_silla' => $request->boolean('requiere_silla'),
             'ubicacion_escenario' => $validated['ubicacion_escenario'] ?? null,
             'notas' => $validated['notas'] ?? null,
-        ]);
+        ];
+
+        if ($request->has('has_atril_propio_field')) {
+            $updatePayload['lleva_atril_propio'] = $request->boolean('lleva_atril_propio');
+        }
+
+        $item->update($updatePayload);
 
         return redirect()
             ->route('admin.proyectos.show', ['proyecto' => $proyecto, 'tab' => 'escenario'])
@@ -96,7 +101,7 @@ class ProyectoTecnicaController extends Controller
             ->with('success', $item->instrumento . ': ' . ($item->requiere_microfono ? 'Microfoneado (Sí)' : 'Sin micrófono (No)'));
     }
 
-    public function toggleAtril(Proyecto $proyecto, ProyectoTecnicaItem $item)
+    public function toggleAtril(Request $request, Proyecto $proyecto, ProyectoTecnicaItem $item)
     {
         abort_if($item->proyecto_id !== $proyecto->id, 404);
 
@@ -105,6 +110,17 @@ class ProyectoTecnicaController extends Controller
             'lleva_atril_propio' => $nuevo,
             'requiere_atril' => !$nuevo,
         ]);
+
+        if ($request->expectsJson()) {
+            $items = $proyecto->tecnicaItems()->get();
+            return response()->json([
+                'ok' => true,
+                'id' => $item->id,
+                'lleva_atril_propio' => $nuevo,
+                'propios' => (int) $items->where('lleva_atril_propio', true)->sum('cantidad'),
+                'faltan' => (int) $items->where('lleva_atril_propio', false)->sum('cantidad'),
+            ]);
+        }
 
         return redirect()
             ->route('admin.proyectos.show', ['proyecto' => $proyecto, 'tab' => 'escenario'])
