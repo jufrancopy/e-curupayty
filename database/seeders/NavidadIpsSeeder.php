@@ -47,17 +47,23 @@ class NavidadIpsSeeder extends Seeder
 
         $adminUser = User::whereHas('roles', fn ($q) => $q->where('name', 'admin'))->first() ?? User::first();
 
-        // 2. Flyer (copiar desde fuentes/ si existe, o usar el ya cargado en public)
+        // 2. Flyer (priorizar el flyer real fuentes/flye.webp si existe)
         $fuentesDir = base_path('fuentes');
         $flyerPath = null;
-        if (File::exists("{$fuentesDir}/flyer-navidad-ips-2026.jpg")) {
-            Storage::disk('public')->put(
-                'proyectos/flyers/navidad-ips-2026.jpg',
-                File::get("{$fuentesDir}/flyer-navidad-ips-2026.jpg")
-            );
-            $flyerPath = 'proyectos/flyers/navidad-ips-2026.jpg';
-        } else {
-            foreach (['proyectos/flyers/navidad-ips-2026.jpg', 'proyectos/flyers/navidad-ips-2026.png'] as $candidate) {
+        $flyerCandidates = [
+            ['src' => "{$fuentesDir}/flye.webp", 'dest' => 'proyectos/flyers/navidad-ips-2026.webp'],
+            ['src' => "{$fuentesDir}/flyer.webp", 'dest' => 'proyectos/flyers/navidad-ips-2026.webp'],
+            ['src' => "{$fuentesDir}/flyer-navidad-ips-2026.jpg", 'dest' => 'proyectos/flyers/navidad-ips-2026.jpg'],
+        ];
+        foreach ($flyerCandidates as $fc) {
+            if (File::exists($fc['src'])) {
+                Storage::disk('public')->put($fc['dest'], File::get($fc['src']));
+                $flyerPath = $fc['dest'];
+                break;
+            }
+        }
+        if (!$flyerPath) {
+            foreach (['proyectos/flyers/navidad-ips-2026.webp', 'proyectos/flyers/navidad-ips-2026.jpg', 'proyectos/flyers/navidad-ips-2026.png'] as $candidate) {
                 if (Storage::disk('public')->exists($candidate)) {
                     $flyerPath = $candidate;
                     break;
