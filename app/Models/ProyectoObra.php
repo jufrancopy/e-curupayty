@@ -13,18 +13,42 @@ class ProyectoObra extends Model
 
     protected $table = 'proyecto_obras';
 
+    public const FRECUENCIAS_DISCURSO = [
+        'sin_discurso' => 'Sin intervención (continúa directo)',
+        'apertura' => 'Apertura / Bienvenida',
+        'antes' => 'Antes de la obra',
+        'despues' => 'Después de la obra',
+        'cierre' => 'Cierre / Despedida',
+    ];
+
     protected $fillable = [
         'proyecto_id',
         'orden',
+        'activa',
         'titulo',
         'tipo',
         'tonalidad',
         'arreglista',
         'notas',
+        'frecuencia_discurso',
+        'discurso_presentadora',
         'audio_path',
         'partes_general_path',
         'full_score_path',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'orden' => 'integer',
+            'activa' => 'boolean',
+        ];
+    }
+
+    public function getFrecuenciaLabelAttribute(): string
+    {
+        return self::FRECUENCIAS_DISCURSO[$this->frecuencia_discurso ?? 'sin_discurso'] ?? 'Sin intervención';
+    }
 
     public function proyecto(): BelongsTo
     {

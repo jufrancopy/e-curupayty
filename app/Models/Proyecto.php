@@ -22,6 +22,9 @@ class Proyecto extends Model
         'direccion',
         'flyer_path',
         'tech_token',
+        'presentadora_token',
+        'presentadora_nombre',
+        'presentadora_telefono',
         'estado',
         'descripcion',
         'hora_prueba_sonido',
@@ -56,6 +59,9 @@ class Proyecto extends Model
             }
             if (empty($proyecto->tech_token)) {
                 $proyecto->tech_token = Str::random(40);
+            }
+            if (empty($proyecto->presentadora_token)) {
+                $proyecto->presentadora_token = Str::random(40);
             }
         });
     }
@@ -111,6 +117,40 @@ class Proyecto extends Model
 
         $encoded = rawurlencode($mensaje);
         $digits = preg_replace('/\D+/', '', (string) $this->telefono_tecnico);
+
+        if ($digits !== '') {
+            if (str_starts_with($digits, '0')) {
+                $digits = '595' . substr($digits, 1);
+            }
+            return "https://wa.me/{$digits}?text={$encoded}";
+        }
+
+        return "https://api.whatsapp.com/send?text={$encoded}";
+    }
+
+    public function getPresentadoraMagicUrlAttribute(): string
+    {
+        if (empty($this->presentadora_token)) {
+            $this->forceFill(['presentadora_token' => Str::random(40)])->save();
+        }
+
+        return route('presentadora.portal', ['token' => $this->presentadora_token]);
+    }
+
+    public function getPresentadoraWhatsappUrlAttribute(): string
+    {
+        $fecha = $this->fecha_formateada;
+        $hora = $this->hora ? " · {$this->hora}" : '';
+        $saludo = $this->presentadora_nombre ? "Hola {$this->presentadora_nombre}" : "Hola";
+
+        $mensaje = "{$saludo} 🎤✨\n\n"
+            . "Te comparto tu enlace mágico de *Conducción / Guion* para el proyecto *{$this->nombre}*.\n"
+            . "📅 {$fecha}{$hora}\n\n"
+            . "Desde aquí podés ver el orden actualizado de los temas, indicar en qué momentos hacés tu intervención, redactar tu discurso para cada obra y exportar el guion final en orden:\n"
+            . "{$this->presentadora_magic_url}";
+
+        $encoded = rawurlencode($mensaje);
+        $digits = preg_replace('/\D+/', '', (string) $this->presentadora_telefono);
 
         if ($digits !== '') {
             if (str_starts_with($digits, '0')) {

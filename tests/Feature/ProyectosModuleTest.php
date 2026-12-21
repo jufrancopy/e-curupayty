@@ -284,4 +284,58 @@ class ProyectosModuleTest extends TestCase
         $this->assertTrue($item->fresh()->lleva_atril_propio);
         $this->assertTrue($item2->fresh()->lleva_atril_propio);
     }
+
+    public function test_repertorio_reorder_inactivate_and_presentadora_portal_export(): void
+    {
+        $admin = $this->createUserWithRole('admin');
+        [$proyecto, $obra1] = $this->createSampleProject();
+
+        $obra2 = ProyectoObra::create([
+            'proyecto_id' => $proyecto->id,
+            'orden' => 2,
+            'activa' => true,
+            'titulo' => 'Campanas de Belén',
+            'tipo' => 'cantado',
+            'tonalidad' => 'F',
+        ]);
+
+        // 1. Reorder: put obra2 first, obra1 second
+        $this->actingAs($admin)
+            ->postJson(route('admin.proyectos.obras.reordenar', $proyecto), [
+                'ordered_ids' => [$obra2->id, $obra1->id],
+            ])
+            ->assertOk();
+
+        $this->assertEquals(1, $obra2->fresh()->orden);
+        $this->assertEquals(2, $obra1->fresh()->orden);
+
+        // 2. Presenter writes her speech and selects frequency for obra2
+        $this->postJson(route('presentadora.obra.actualizar', ['token' => $proyecto->presentadora_token, 'obra' => $obra2->id]), [
+            'frecuencia_discurso' => 'apertura',
+            'discurso_presentadora' => '¡Muy buenas noches a todos en el IPS!',
+        ])
+            ->assertOk()
+            ->assertJson(['ok' => true, 'frecuencia_discurso' => 'apertura']);
+
+        // 3. Inactivate obra1 -> hidden from presenter portal and export
+        $this->actingAs($admin)
+            ->postJson(route('admin.proyectos.obras.toggle_activa', [$proyecto, $obra1]))
+            ->assertOk()
+            ->assertJson(['ok' => true, 'activa' => false]);
+
+        $this->get(route('presentadora.portal', ['token' => $proyecto->presentadora_token]))
+            ->assertOk()
+            ->assertSee('Campanas de Belén')
+            ->assertSee('¡Muy buenas noches a todos en el IPS!')
+            ->assertDontSee('Noche de Paz')
+            ->assertDontSee('150.000')
+            ->assertDontSee('Full Score');
+
+        $this->get(route('presentadora.exportar', ['token' => $proyecto->presentadora_token]))
+            ->assertOk()
+            ->assertSee('GUION OFICIAL DE CONDUCCIÓN')
+            ->assertSee('Campanas de Belén')
+            ->assertSee('¡Muy buenas noches a todos en el IPS!')
+            ->assertDontSee('Noche de Paz');
+    }
 }

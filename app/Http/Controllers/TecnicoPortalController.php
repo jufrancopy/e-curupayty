@@ -10,7 +10,10 @@ class TecnicoPortalController extends Controller
 {
     public function show(string $token)
     {
-        $proyecto = Proyecto::with(['tecnicaItems', 'obras'])
+        $proyecto = Proyecto::with([
+            'tecnicaItems',
+            'obras' => fn ($q) => $q->where('activa', true)->orderBy('orden')->orderBy('id'),
+        ])
             ->where('tech_token', $token)
             ->firstOrFail();
 

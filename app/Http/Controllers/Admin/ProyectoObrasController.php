@@ -22,6 +22,8 @@ class ProyectoObrasController extends Controller
             'tonalidad' => 'nullable|string|max:40',
             'arreglista' => 'nullable|string|max:120',
             'notas' => 'nullable|string|max:1000',
+            'frecuencia_discurso' => 'nullable|in:' . implode(',', array_keys(ProyectoObra::FRECUENCIAS_DISCURSO)),
+            'discurso_presentadora' => 'nullable|string|max:5000',
             'audio_file' => 'nullable|file|mimes:mp3,wav,m4a,ogg|max:40960',
             'partes_general_file' => 'nullable|file|mimes:pdf|max:30720',
             'full_score_file' => 'nullable|file|mimes:pdf|max:30720',
@@ -37,6 +39,8 @@ class ProyectoObrasController extends Controller
             'tonalidad' => $validated['tonalidad'] ?? null,
             'arreglista' => $validated['arreglista'] ?? null,
             'notas' => $validated['notas'] ?? null,
+            'frecuencia_discurso' => $validated['frecuencia_discurso'] ?? 'sin_discurso',
+            'discurso_presentadora' => $validated['discurso_presentadora'] ?? null,
         ];
 
         if ($request->hasFile('audio_file')) {
@@ -79,6 +83,8 @@ class ProyectoObrasController extends Controller
             'tonalidad' => 'nullable|string|max:40',
             'arreglista' => 'nullable|string|max:120',
             'notas' => 'nullable|string|max:1000',
+            'frecuencia_discurso' => 'nullable|in:' . implode(',', array_keys(ProyectoObra::FRECUENCIAS_DISCURSO)),
+            'discurso_presentadora' => 'nullable|string|max:5000',
             'audio_file' => 'nullable|file|mimes:mp3,wav,m4a,ogg|max:40960',
             'partes_general_file' => 'nullable|file|mimes:pdf|max:30720',
             'full_score_file' => 'nullable|file|mimes:pdf|max:30720',
@@ -94,6 +100,8 @@ class ProyectoObrasController extends Controller
             'tonalidad' => $validated['tonalidad'] ?? null,
             'arreglista' => $validated['arreglista'] ?? null,
             'notas' => $validated['notas'] ?? null,
+            'frecuencia_discurso' => $validated['frecuencia_discurso'] ?? 'sin_discurso',
+            'discurso_presentadora' => $validated['discurso_presentadora'] ?? null,
         ];
 
         if ($request->hasFile('audio_file')) {
@@ -123,6 +131,52 @@ class ProyectoObrasController extends Controller
         return redirect()
             ->route('admin.proyectos.show', ['proyecto' => $proyecto, 'tab' => 'repertorio'])
             ->with('success', $msg);
+    }
+
+    public function toggleActiva(Request $request, Proyecto $proyecto, ProyectoObra $obra)
+    {
+        abort_if($obra->proyecto_id !== $proyecto->id, 404);
+
+        $obra->update(['activa' => !$obra->activa]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'id' => $obra->id,
+                'activa' => $obra->activa,
+            ]);
+        }
+
+        return redirect()
+            ->route('admin.proyectos.show', ['proyecto' => $proyecto, 'tab' => 'repertorio'])
+            ->with('success', "Obra '{$obra->titulo}' " . ($obra->activa ? 'activada' : 'inactivada') . '.');
+    }
+
+    public function reordenar(Request $request, Proyecto $proyecto)
+    {
+        $validated = $request->validate([
+            'ordered_ids' => 'required|array|min:1',
+            'ordered_ids.*' => 'integer',
+        ]);
+
+        $validIds = $proyecto->obras()->pluck('id')->all();
+        $orden = 1;
+
+        foreach ($validated['ordered_ids'] as $id) {
+            if (in_array((int) $id, $validIds, true)) {
+                ProyectoObra::where('id', (int) $id)
+                    ->where('proyecto_id', $proyecto->id)
+                    ->update(['orden' => $orden++]);
+            }
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true]);
+        }
+
+        return redirect()
+            ->route('admin.proyectos.show', ['proyecto' => $proyecto, 'tab' => 'repertorio'])
+            ->with('success', 'Orden del repertorio actualizado.');
     }
 
     public function destroy(Proyecto $proyecto, ProyectoObra $obra)

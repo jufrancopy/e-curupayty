@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\RolesController;
 use App\Http\Controllers\CatalogoPublicoController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\MusicoPortalController;
+use App\Http\Controllers\PresentadoraPortalController;
 use App\Http\Controllers\TecnicoPortalController;
 use Illuminate\Support\Facades\Route;
 
@@ -79,8 +80,11 @@ Route::prefix('admin')->middleware('auth')->name('admin.')->group(function () {
 
     // Obras / Matriz de Partituras del Proyecto
     Route::post('/proyectos/{proyecto}/obras', [ProyectoObrasController::class, 'store'])->name('proyectos.obras.store');
+    Route::post('/proyectos/{proyecto}/obras/reordenar', [ProyectoObrasController::class, 'reordenar'])->name('proyectos.obras.reordenar');
     Route::put('/proyectos/{proyecto}/obras/{obra}', [ProyectoObrasController::class, 'update'])->name('proyectos.obras.update');
+    Route::post('/proyectos/{proyecto}/obras/{obra}/toggle-activa', [ProyectoObrasController::class, 'toggleActiva'])->name('proyectos.obras.toggle_activa');
     Route::delete('/proyectos/{proyecto}/obras/{obra}', [ProyectoObrasController::class, 'destroy'])->name('proyectos.obras.destroy');
+    Route::get('/proyectos/{proyecto}/guion-presentadora', [PresentadoraPortalController::class, 'exportarAdmin'])->name('proyectos.guion_exportar');
     Route::post('/proyectos/{proyecto}/obras/{obra}/partes', [ProyectoObrasController::class, 'storeParte'])->name('proyectos.obras.partes.store');
     Route::post('/proyectos/{proyecto}/obras/{obra}/separar-partes', [ProyectoObrasController::class, 'separarPartes'])->name('proyectos.obras.separar_partes');
     Route::delete('/proyectos/{proyecto}/partes/{parte}', [ProyectoObrasController::class, 'destroyParte'])->name('proyectos.obras.partes.destroy');
@@ -120,3 +124,8 @@ Route::get('/acceso-musico/{token}/obra/{obra}/parte', [MusicoPortalController::
 // 6. Portal Mágico para Equipo Técnico / Sonido (Input List y Stage Plot vía WhatsApp, sin pagos ni partituras)
 Route::get('/acceso-tecnico/{token}', [TecnicoPortalController::class, 'show'])->name('tecnico.portal');
 Route::post('/acceso-tecnico/{token}/item/{item}', [TecnicoPortalController::class, 'actualizarItem'])->name('tecnico.item.actualizar');
+
+// 7. Portal Mágico para Presentadora / Conducción (Lista ordenada de temas, frecuencia y discurso + Exportar Guion)
+Route::get('/acceso-presentadora/{token}', [PresentadoraPortalController::class, 'show'])->name('presentadora.portal');
+Route::post('/acceso-presentadora/{token}/obra/{obra}', [PresentadoraPortalController::class, 'actualizarDiscurso'])->name('presentadora.obra.actualizar');
+Route::get('/acceso-presentadora/{token}/exportar', [PresentadoraPortalController::class, 'exportar'])->name('presentadora.exportar');

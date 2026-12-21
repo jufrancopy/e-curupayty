@@ -18,7 +18,7 @@ class MusicoPortalController extends Controller
         $musico->increment('accesos_count');
         $musico->forceFill(['ultimo_acceso_at' => now()])->save();
 
-        $proyecto = $musico->proyecto()->with(['obras.partes'])->firstOrFail();
+        $proyecto = $musico->proyecto()->with(['obras' => fn ($q) => $q->where('activa', true)->orderBy('orden')->orderBy('id'), 'obras.partes'])->firstOrFail();
 
         // Armar repertorio personalizado para este músico (NUNCA exponer Full Score ni pagos)
         $repertorio = $proyecto->obras->map(function (ProyectoObra $obra) use ($musico) {

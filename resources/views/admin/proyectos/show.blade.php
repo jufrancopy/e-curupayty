@@ -376,6 +376,34 @@
 {{-- TAB 1: REPERTORIO Y MATRIZ DE PARTITURAS                              --}}
 {{-- ===================================================================== --}}
 <div id="tab-repertorio" class="tab-panel {{ $activeTab === 'repertorio' ? 'active' : '' }}">
+    {{-- Barra de Conducción / Presentadora y Exportación de Guion --}}
+    <div class="card" style="background: linear-gradient(135deg, rgba(168,85,247,0.08), rgba(16,21,31,0.96)); border-color: rgba(168,85,247,0.32);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <h3 style="font-size: 1.02rem; color: #d8b4fe; margin-bottom: 0.2rem;">
+                    <i class="fa-solid fa-microphone"></i> Acceso Presentadora &amp; Guion del Concierto
+                </h3>
+                <p style="font-size: 0.83rem; color: var(--text-secondary);">
+                    Compartí el enlace mágico a la presentadora para ver el orden de los temas activos, elegir la frecuencia de sus intervenciones, redactar su discurso y exportar el guion final.
+                </p>
+            </div>
+            <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+                <a href="{{ $proyecto->presentadora_whatsapp_url }}" target="_blank" class="btn-wa" style="padding: 0.5rem 0.9rem; font-size: 0.84rem;">
+                    <i class="fa-brands fa-whatsapp"></i> WhatsApp Presentadora
+                </a>
+                <button type="button" class="btn-icon" onclick="copyMagicLink(@js($proyecto->presentadora_magic_url), 'Presentadora')">
+                    <i class="fa-regular fa-copy"></i> Copiar Enlace
+                </button>
+                <a href="{{ $proyecto->presentadora_magic_url }}" target="_blank" class="btn-icon" title="Abrir portal de la presentadora">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Vista Presentadora
+                </a>
+                <a href="{{ route('admin.proyectos.guion_exportar', $proyecto) }}" target="_blank" class="btn-gold btn-sm">
+                    <i class="fa-solid fa-file-export"></i> Exportar Guion en Orden
+                </a>
+            </div>
+        </div>
+    </div>
+
     <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
             <div>
@@ -400,8 +428,8 @@
             <table>
                 <thead>
                     <tr>
-                        <th style="width: 50px;">#</th>
-                        <th>Obra / Modalidad</th>
+                        <th style="width: 95px;">Orden</th>
+                        <th>Obra / Modalidad / Estado</th>
                         <th>Audio MP3</th>
                         <th>Partes (Músicos)</th>
                         @if($canAccessFullScore)
@@ -410,12 +438,23 @@
                         <th style="text-align: right;">Acciones</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="repertorio-tbody">
                     @forelse($proyecto->obras as $obra)
-                        <tr class="obra-row" data-tipo="{{ $obra->tipo }}">
-                            <td style="font-weight: 700; color: var(--accent-gold);">{{ $obra->orden }}</td>
+                        <tr class="obra-row" data-id="{{ $obra->id }}" data-tipo="{{ $obra->tipo }}" style="{{ $obra->activa ? '' : 'opacity: 0.45;' }}">
+                            <td style="white-space: nowrap;">
+                                <div style="display:flex; align-items:center; gap:0.3rem;">
+                                    <span class="obra-orden-num" style="font-weight: 800; color: var(--accent-gold); min-width: 22px;">{{ $obra->orden }}</span>
+                                    <button type="button" class="btn-icon" style="padding: 0.2rem 0.4rem; font-size:0.7rem;" onclick="moverObra(this, -1)" title="Subir orden">▲</button>
+                                    <button type="button" class="btn-icon" style="padding: 0.2rem 0.4rem; font-size:0.7rem;" onclick="moverObra(this, 1)" title="Bajar orden">▼</button>
+                                </div>
+                            </td>
                             <td>
-                                <div style="font-weight: 700; color: #fff; font-size: 0.95rem;">{{ $obra->titulo }}</div>
+                                <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
+                                    <span style="font-weight: 700; color: #fff; font-size: 0.95rem;">{{ $obra->titulo }}</span>
+                                    <button type="button" class="pill {{ $obra->activa ? 'pill-ok' : 'pill-muted' }}" style="cursor:pointer; font-size:0.68rem;" onclick="toggleObraActivaAjax({{ $obra->id }}, this)" title="Clic para activar o inactivar esta obra del programa">
+                                        {{ $obra->activa ? '● Activa' : '○ Inactiva' }}
+                                    </button>
+                                </div>
                                 <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.35rem; align-items: center;">
                                     <span class="pill {{ $obra->tipo === 'instrumental' ? 'pill-instrumental' : 'pill-cantado' }}">
                                         <i class="fa-solid {{ $obra->tipo === 'instrumental' ? 'fa-guitar' : 'fa-microphone' }}"></i>
@@ -423,6 +462,11 @@
                                     </span>
                                     @if($obra->tonalidad)
                                         <span class="pill pill-muted">Tono: {{ $obra->tonalidad }}</span>
+                                    @endif
+                                    @if(($obra->frecuencia_discurso && $obra->frecuencia_discurso !== 'sin_discurso') || $obra->discurso_presentadora)
+                                        <span class="pill" style="background:rgba(168,85,247,0.16); color:#d8b4fe; border:1px solid rgba(168,85,247,0.35); font-size:0.7rem;">
+                                            🎤 {{ $obra->frecuencia_label }}
+                                        </span>
                                     @endif
                                 </div>
                             </td>
@@ -497,6 +541,8 @@
                                     'tonalidad' => $obra->tonalidad,
                                     'arreglista' => $obra->arreglista,
                                     'notas' => $obra->notas,
+                                    'frecuencia_discurso' => $obra->frecuencia_discurso ?? 'sin_discurso',
+                                    'discurso_presentadora' => $obra->discurso_presentadora ?? '',
                                     'audio_name' => $obra->audio_path ? basename($obra->audio_path) : null,
                                     'partes_name' => $obra->partes_general_path ? basename($obra->partes_general_path) : null,
                                     'full_score_name' => $obra->full_score_path ? basename($obra->full_score_path) : null,
@@ -1310,6 +1356,20 @@
                 <label class="form-label">Notas</label>
                 <textarea name="notas" id="edit-obra-notas" rows="2" class="form-control"></textarea>
             </div>
+            <div style="background: rgba(168,85,247,0.08); border: 1px solid rgba(168,85,247,0.3); border-radius: 8px; padding: 0.85rem; margin-bottom: 1rem;">
+                <div class="form-group" style="margin-bottom: 0.65rem;">
+                    <label class="form-label" style="color:#d8b4fe;"><i class="fa-solid fa-microphone"></i> Frecuencia / Momento del Discurso (Presentadora)</label>
+                    <select name="frecuencia_discurso" id="edit-obra-frecuencia" class="form-control">
+                        @foreach(\App\Models\ProyectoObra::FRECUENCIAS_DISCURSO as $fKey => $fLbl)
+                            <option value="{{ $fKey }}">{{ $fLbl }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" style="color:#d8b4fe;">Discurso / Guion de la Presentadora</label>
+                    <textarea name="discurso_presentadora" id="edit-obra-discurso" rows="3" class="form-control" placeholder="Texto que dirá la presentadora para esta obra..."></textarea>
+                </div>
+            </div>
             <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
                 <button type="button" class="btn-outline" onclick="closeModal('modal-editar-obra')">Cancelar</button>
                 <button type="submit" class="btn-gold">Actualizar Obra</button>
@@ -1812,6 +1872,10 @@
         document.getElementById('edit-obra-tipo').value = obra.tipo || 'cantado';
         document.getElementById('edit-obra-tonalidad').value = obra.tonalidad || '';
         document.getElementById('edit-obra-notas').value = obra.notas || '';
+        const fEl = document.getElementById('edit-obra-frecuencia');
+        if (fEl) fEl.value = obra.frecuencia_discurso || 'sin_discurso';
+        const dEl = document.getElementById('edit-obra-discurso');
+        if (dEl) dEl.value = obra.discurso_presentadora || '';
 
         const setFileBadge = (elId, filename) => {
             const el = document.getElementById(elId);
@@ -1867,6 +1931,64 @@
         document.getElementById('edit-tec-silla').checked = !!t.requiere_silla;
         document.getElementById('edit-tec-notas').value = t.notas || '';
         openModal('modal-editar-tecnica');
+    }
+
+    async function toggleObraActivaAjax(obraId, btn) {
+        btn.disabled = true;
+        try {
+            const res = await fetch(`/admin/proyectos/${proyectoId}/obras/${obraId}/toggle-activa`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': @json(csrf_token()),
+                },
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            const row = btn.closest('tr');
+            if (row) row.style.opacity = data.activa ? '1' : '0.45';
+            btn.className = 'pill ' + (data.activa ? 'pill-ok' : 'pill-muted');
+            btn.textContent = data.activa ? '● Activa' : '○ Inactiva';
+        } catch (err) {
+            alert('Error al cambiar estado de la obra.');
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function moverObra(btn, delta) {
+        const tbody = document.getElementById('repertorio-tbody');
+        const row = btn.closest('tr');
+        if (!tbody || !row) return;
+
+        if (delta < 0 && row.previousElementSibling) {
+            tbody.insertBefore(row, row.previousElementSibling);
+        } else if (delta > 0 && row.nextElementSibling) {
+            tbody.insertBefore(row.nextElementSibling, row);
+        } else {
+            return;
+        }
+
+        const rows = Array.from(tbody.querySelectorAll('tr.obra-row'));
+        const orderedIds = rows.map((r, idx) => {
+            const numEl = r.querySelector('.obra-orden-num');
+            if (numEl) numEl.textContent = idx + 1;
+            return Number(r.dataset.id);
+        });
+
+        try {
+            await fetch(`/admin/proyectos/${proyectoId}/obras/reordenar`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': @json(csrf_token()),
+                },
+                body: JSON.stringify({ ordered_ids: orderedIds }),
+            });
+        } catch (err) {
+            alert('No se pudo guardar el nuevo orden.');
+        }
     }
 
     async function toggleAtrilAjax(itemId, btn) {
