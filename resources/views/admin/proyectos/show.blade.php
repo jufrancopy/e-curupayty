@@ -197,10 +197,11 @@
     }
 
     audio.mini-audio {
-        height: 32px;
-        width: 210px;
-        filter: invert(0.92) hue-rotate(180deg);
-        opacity: 0.9;
+        height: 36px;
+        width: 230px;
+        border-radius: 999px;
+        background: #18202e;
+        color-scheme: dark;
     }
 
     @media (max-width: 780px) {
@@ -380,7 +381,12 @@
                             </td>
                             <td>
                                 @if($obra->audio_path)
-                                    <audio controls preload="none" class="mini-audio" src="{{ route('admin.proyectos.obras.archivo', [$proyecto, $obra, 'audio']) }}"></audio>
+                                    <div style="display: flex; flex-direction: column; gap: 0.3rem;">
+                                        <audio controls preload="metadata" class="mini-audio" src="{{ route('admin.proyectos.obras.archivo', [$proyecto, $obra, 'audio']) }}"></audio>
+                                        <a href="{{ route('admin.proyectos.obras.archivo', [$proyecto, $obra, 'audio']) }}" target="_blank" style="font-size: 0.72rem; color: var(--accent-gold); text-decoration: none;">
+                                            <i class="fa-solid fa-headphones"></i> {{ basename($obra->audio_path) }}
+                                        </a>
+                                    </div>
                                 @else
                                     <span style="color: var(--text-muted); font-size: 0.8rem;">Sin MP3</span>
                                 @endif
@@ -438,6 +444,9 @@
                                     'tonalidad' => $obra->tonalidad,
                                     'arreglista' => $obra->arreglista,
                                     'notas' => $obra->notas,
+                                    'audio_name' => $obra->audio_path ? basename($obra->audio_path) : null,
+                                    'partes_name' => $obra->partes_general_path ? basename($obra->partes_general_path) : null,
+                                    'full_score_name' => $obra->full_score_path ? basename($obra->full_score_path) : null,
                                 ]))" title="Editar obra">
                                     <i class="fa-solid fa-pen"></i>
                                 </button>
@@ -1008,15 +1017,18 @@
             </div>
             <div class="form-group">
                 <label class="form-label">Reemplazar Audio MP3 (opcional)</label>
+                <div id="edit-obra-audio-current" style="font-size: 0.78rem; margin-bottom: 0.35rem;"></div>
                 <input type="file" name="audio_file" class="form-control" accept=".mp3,.wav,.m4a,.ogg">
             </div>
             <div class="form-group">
                 <label class="form-label">Reemplazar Partes PDF (opcional)</label>
+                <div id="edit-obra-partes-current" style="font-size: 0.78rem; margin-bottom: 0.35rem;"></div>
                 <input type="file" name="partes_general_file" class="form-control" accept=".pdf">
             </div>
             @if($canAccessFullScore)
                 <div class="form-group">
                     <label class="form-label"><i class="fa-solid fa-lock" style="color:var(--accent-gold);"></i> Reemplazar Full Score PDF (Solo Director/Admin)</label>
+                    <div id="edit-obra-full-current" style="font-size: 0.78rem; margin-bottom: 0.35rem;"></div>
                     <input type="file" name="full_score_file" class="form-control" accept=".pdf">
                 </div>
             @endif
@@ -1383,6 +1395,18 @@
         document.getElementById('edit-obra-tipo').value = obra.tipo || 'cantado';
         document.getElementById('edit-obra-tonalidad').value = obra.tonalidad || '';
         document.getElementById('edit-obra-notas').value = obra.notas || '';
+
+        const setFileBadge = (elId, filename) => {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            el.innerHTML = filename
+                ? `<span style="color:#4ade80;">✓ Archivo cargado: <strong>${filename}</strong></span>`
+                : `<span style="color:#94a3b8;">○ Sin archivo cargado aún</span>`;
+        };
+        setFileBadge('edit-obra-audio-current', obra.audio_name);
+        setFileBadge('edit-obra-partes-current', obra.partes_name);
+        setFileBadge('edit-obra-full-current', obra.full_score_name);
+
         openModal('modal-editar-obra');
     }
 
