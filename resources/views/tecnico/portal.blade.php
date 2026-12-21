@@ -390,8 +390,8 @@
                         @if($t->requiere_plug && $t->requiere_microfono)<span class="pill" style="background:rgba(168,85,247,0.18); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4);">PLUG</span>@endif
                         @if($t->requiere_di)<span class="pill pill-di">CAJA DI</span>@endif
                         @if($t->requiere_retorno)<span class="pill pill-gold">Retorno</span>@endif
-                        @if($t->requiere_atril)<span class="pill pill-muted">Atril</span>@endif
-                        @if($t->requiere_silla)<span class="pill pill-muted">Silla</span>@endif
+                        @if($t->requiere_atril)<span class="pill pill-gold">Atril</span>@endif
+                        @if($t->requiere_silla)<span class="pill pill-mic">🪑 Silla</span>@endif
                     </div>
 
                     {{-- Control interactivo para el técnico --}}

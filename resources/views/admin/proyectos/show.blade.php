@@ -947,8 +947,8 @@
                                     @if($t->requiere_plug)<span class="pill pill-cantado" style="font-size:0.7rem;">Plug</span>@endif
                                     @if($t->requiere_di)<span class="pill pill-instrumental" style="font-size:0.7rem;">DI</span>@endif
                                     @if($t->requiere_retorno)<span class="pill pill-lock" style="font-size:0.7rem;">Retorno</span>@endif
-                                    @if($t->requiere_atril)<span class="pill pill-muted" style="font-size:0.7rem;">Atril</span>@endif
-                                    @if($t->requiere_silla)<span class="pill pill-muted" style="font-size:0.7rem;">Silla</span>@endif
+                                    @if($t->requiere_atril)<span class="pill pill-warn" style="font-size:0.7rem;">Atril</span>@endif
+                                    @if($t->requiere_silla)<span class="pill pill-ok" style="font-size:0.7rem;">🪑 Silla</span>@endif
                                 </div>
                             </td>
                             <td style="font-size: 0.82rem;">
