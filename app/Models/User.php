@@ -62,6 +62,16 @@ class User extends Authenticatable
         return $this->hasRole(['admin', 'superadmin']);
     }
 
+    public function isDirector(): bool
+    {
+        return $this->hasRole(['director']);
+    }
+
+    public function canAccessFullScore(): bool
+    {
+        return $this->hasRole(['admin', 'superadmin', 'director']);
+    }
+
     public function assignRole(string $roleName): void
     {
         $role = Role::where('name', $roleName)->first();

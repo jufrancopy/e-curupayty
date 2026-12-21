@@ -1,0 +1,172 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Proyecto;
+use App\Models\ProyectoCosto;
+use App\Models\ProyectoMusico;
+use App\Models\ProyectoObra;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class ProyectosModuleTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createUserWithRole(string $roleName): User
+    {
+        $role = Role::firstOrCreate(
+            ['name' => $roleName],
+            ['display_name' => ucfirst($roleName)]
+        );
+
+        $user = User::factory()->create();
+        $user->roles()->attach($role->id);
+
+        return $user;
+    }
+
+    private function createSampleProject(): array
+    {
+        Storage::disk('local')->put('proyectos/test-navidad/audio/noche-de-paz.mp3', 'fake-mp3-data');
+        Storage::disk('local')->put('proyectos/test-navidad/partes/noche-de-paz-partes.pdf', '%PDF-1.4 fake partes');
+        Storage::disk('local')->put('proyectos/test-navidad/full-score/noche-de-paz-full.pdf', '%PDF-1.4 fake full score');
+
+        $proyecto = Proyecto::create([
+            'nombre' => 'Navidad IPS (2026)',
+            'slug' => 'navidad-ips-test',
+            'fecha' => '2026-12-22',
+            'hora' => '20:00 hs',
+            'estado' => 'confirmado',
+            'rider_tecnico' => 'Sonido integral y 9 atriles',
+        ]);
+
+        $obra = ProyectoObra::create([
+            'proyecto_id' => $proyecto->id,
+            'orden' => 1,
+            'titulo' => 'Noche de Paz',
+            'tipo' => 'cantado',
+            'tonalidad' => 'G',
+            'audio_path' => 'proyectos/test-navidad/audio/noche-de-paz.mp3',
+            'partes_general_path' => 'proyectos/test-navidad/partes/noche-de-paz-partes.pdf',
+            'full_score_path' => 'proyectos/test-navidad/full-score/noche-de-paz-full.pdf',
+        ]);
+
+        $musico = ProyectoMusico::create([
+            'proyecto_id' => $proyecto->id,
+            'nombre' => 'Maura Mármol',
+            'instrumento' => 'Violín',
+            'parte_asignada' => 'Violín',
+            'honorario_gs' => 150000,
+            'estado_pago' => 'pendiente',
+        ]);
+
+        $costo = ProyectoCosto::create([
+            'proyecto_id' => $proyecto->id,
+            'categoria' => 'sonido',
+            'concepto' => 'Servicio de Sonido',
+            'proveedor' => 'Paul de Music Hall',
+            'monto_gs' => 2000000,
+            'estado' => 'cubierto',
+        ]);
+
+        return [$proyecto, $obra, $musico, $costo];
+    }
+
+    public function test_admin_sees_payments_costs_and_full_score(): void
+    {
+        $admin = $this->createUserWithRole('admin');
+        [$proyecto, $obra] = $this->createSampleProject();
+
+        $this->actingAs($admin)
+            ->get(route('admin.proyectos.show', $proyecto))
+            ->assertOk()
+            ->assertSee('Navidad IPS (2026)')
+            ->assertSee('150.000 Gs')
+            ->assertSee('2.000.000 Gs')
+            ->assertSee('2.150.000 Gs')
+            ->assertSee('Ver Full Score');
+
+        $this->actingAs($admin)
+            ->get(route('admin.proyectos.obras.archivo', [$proyecto, $obra, 'full_score']))
+            ->assertOk();
+    }
+
+    public function test_director_can_access_full_score_but_cannot_see_or_manage_payments(): void
+    {
+        $director = $this->createUserWithRole('director');
+        [$proyecto, $obra, $musico] = $this->createSampleProject();
+
+        $this->actingAs($director)
+            ->get(route('admin.proyectos.show', $proyecto))
+            ->assertOk()
+            ->assertSee('Ver Full Score')
+            ->assertDontSee('150.000 Gs')
+            ->assertDontSee('2.000.000 Gs')
+            ->assertDontSee('Otros Costos y Presupuesto');
+
+        // Director CAN download/view Full Score
+        $this->actingAs($director)
+            ->get(route('admin.proyectos.obras.archivo', [$proyecto, $obra, 'full_score']))
+            ->assertOk();
+
+        // Director CANNOT add costs or toggle musician payments
+        $this->actingAs($director)
+            ->post(route('admin.proyectos.costos.store', $proyecto), [
+                'categoria' => 'luces',
+                'concepto' => 'Luces LED',
+                'monto_gs' => 500000,
+                'estado' => 'presupuestado',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($director)
+            ->post(route('admin.proyectos.musicos.toggle_pago', [$proyecto, $musico]))
+            ->assertForbidden();
+    }
+
+    public function test_regular_user_cannot_access_full_score(): void
+    {
+        $creador = $this->createUserWithRole('creador');
+        [$proyecto, $obra] = $this->createSampleProject();
+
+        $this->actingAs($creador)
+            ->get(route('admin.proyectos.obras.archivo', [$proyecto, $obra, 'full_score']))
+            ->assertForbidden();
+    }
+
+    public function test_musician_magic_link_shows_audio_and_parts_without_payments_or_full_score(): void
+    {
+        [$proyecto, $obra, $musico] = $this->createSampleProject();
+
+        $this->get(route('musico.portal', ['token' => $musico->magic_token]))
+            ->assertOk()
+            ->assertSee('Navidad IPS (2026)')
+            ->assertSee('Maura Mármol')
+            ->assertSee('Noche de Paz')
+            ->assertSee('Leer Parte')
+            ->assertDontSee('150.000')
+            ->assertDontSee('2.000.000')
+            ->assertDontSee('Paul de Music Hall')
+            ->assertDontSee('Full Score');
+
+        $musico->refresh();
+        $this->assertEquals(1, $musico->accesos_count);
+        $this->assertNotNull($musico->ultimo_acceso_at);
+
+        // Audio and Parte PDF stream cleanly
+        $this->get(route('musico.audio', ['token' => $musico->magic_token, 'obra' => $obra->id]))
+            ->assertOk();
+
+        $this->get(route('musico.parte', ['token' => $musico->magic_token, 'obra' => $obra->id]))
+            ->assertOk();
+
+        // Deactivated magic link is rejected
+        $musico->update(['magic_link_activo' => false]);
+        $this->get(route('musico.portal', ['token' => $musico->magic_token]))
+            ->assertForbidden();
+    }
+}

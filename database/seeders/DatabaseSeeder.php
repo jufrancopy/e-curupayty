@@ -430,5 +430,7 @@ MARKDOWN,
                 'activa' => true,
             ]
         );
+        // 8. Proyecto Inicial: Navidad IPS (2026)
+        $this->call(NavidadIpsSeeder::class);
     }
 }

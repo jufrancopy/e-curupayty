@@ -331,6 +331,12 @@
 
             <li class="nav-category">Producción Musical</li>
             <li>
+                <a href="{{ route('admin.proyectos.index') }}" class="sidebar-link {{ request()->routeIs('admin.proyectos.*') ? 'active' : '' }}">
+                    <span>🎭 Proyectos / Conciertos</span>
+                    <span class="badge-count">{{ \App\Models\Proyecto::count() }}</span>
+                </a>
+            </li>
+            <li>
                 <a href="{{ route('admin.obras.index') }}" class="sidebar-link {{ request()->routeIs('admin.obras.*') ? 'active' : '' }}">
                     <span>🎼 Catálogo de Obras</span>
                     <span class="badge-count" style="background: #2563eb; color: #fff;">{{ \App\Models\Obra::count() }}</span>

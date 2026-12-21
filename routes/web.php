@@ -5,9 +5,14 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FirmantesController;
 use App\Http\Controllers\Admin\ObrasController;
 use App\Http\Controllers\Admin\PaginasController;
+use App\Http\Controllers\Admin\ProyectoCostosController;
+use App\Http\Controllers\Admin\ProyectoMusicosController;
+use App\Http\Controllers\Admin\ProyectoObrasController;
+use App\Http\Controllers\Admin\ProyectosController;
 use App\Http\Controllers\Admin\RolesController;
 use App\Http\Controllers\CatalogoPublicoController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\MusicoPortalController;
 use Illuminate\Support\Facades\Route;
 
 // 1. Rutas Públicas (Landing, Video, Firma Táctil)
@@ -62,6 +67,40 @@ Route::prefix('admin')->middleware('auth')->name('admin.')->group(function () {
     // Obras y Catálogo (CRUD)
     Route::resource('obras', ObrasController::class);
 
+    // Proyectos Musicales (Conciertos, Repertorio, Músicos, Enlaces Mágicos, Costos)
+    Route::get('/proyectos', [ProyectosController::class, 'index'])->name('proyectos.index');
+    Route::get('/proyectos/create', [ProyectosController::class, 'create'])->name('proyectos.create');
+    Route::post('/proyectos', [ProyectosController::class, 'store'])->name('proyectos.store');
+    Route::get('/proyectos/{proyecto}', [ProyectosController::class, 'show'])->name('proyectos.show');
+    Route::put('/proyectos/{proyecto}', [ProyectosController::class, 'update'])->name('proyectos.update');
+    Route::delete('/proyectos/{proyecto}', [ProyectosController::class, 'destroy'])->name('proyectos.destroy');
+
+    // Obras / Matriz de Partituras del Proyecto
+    Route::post('/proyectos/{proyecto}/obras', [ProyectoObrasController::class, 'store'])->name('proyectos.obras.store');
+    Route::put('/proyectos/{proyecto}/obras/{obra}', [ProyectoObrasController::class, 'update'])->name('proyectos.obras.update');
+    Route::delete('/proyectos/{proyecto}/obras/{obra}', [ProyectoObrasController::class, 'destroy'])->name('proyectos.obras.destroy');
+    Route::post('/proyectos/{proyecto}/obras/{obra}/partes', [ProyectoObrasController::class, 'storeParte'])->name('proyectos.obras.partes.store');
+    Route::delete('/proyectos/{proyecto}/partes/{parte}', [ProyectoObrasController::class, 'destroyParte'])->name('proyectos.obras.partes.destroy');
+    Route::get('/proyectos/{proyecto}/obras/{obra}/archivo/{tipo}', [ProyectoObrasController::class, 'servirArchivo'])->name('proyectos.obras.archivo');
+    Route::get('/proyectos/{proyecto}/partes/{parte}/archivo', [ProyectoObrasController::class, 'servirParte'])->name('proyectos.partes.archivo');
+
+    // Músicos del Proyecto y Enlaces Mágicos
+    Route::post('/proyectos/{proyecto}/musicos', [ProyectoMusicosController::class, 'store'])->name('proyectos.musicos.store');
+    Route::put('/proyectos/{proyecto}/musicos/{musico}', [ProyectoMusicosController::class, 'update'])->name('proyectos.musicos.update');
+    Route::post('/proyectos/{proyecto}/musicos/{musico}/regenerar-token', [ProyectoMusicosController::class, 'regenerarToken'])->name('proyectos.musicos.regenerar_token');
+    Route::post('/proyectos/{proyecto}/musicos/{musico}/toggle-pago', [ProyectoMusicosController::class, 'togglePago'])->name('proyectos.musicos.toggle_pago');
+    Route::delete('/proyectos/{proyecto}/musicos/{musico}', [ProyectoMusicosController::class, 'destroy'])->name('proyectos.musicos.destroy');
+
+    // Otros Costos de Producción (Solo Admin)
+    Route::post('/proyectos/{proyecto}/costos', [ProyectoCostosController::class, 'store'])->name('proyectos.costos.store');
+    Route::put('/proyectos/{proyecto}/costos/{costo}', [ProyectoCostosController::class, 'update'])->name('proyectos.costos.update');
+    Route::delete('/proyectos/{proyecto}/costos/{costo}', [ProyectoCostosController::class, 'destroy'])->name('proyectos.costos.destroy');
+
     // CMS Páginas Institucionales
     Route::resource('paginas', PaginasController::class)->only(['index', 'edit', 'update']);
 });
+
+// 5. Portal Mágico para Músicos (Acceso directo vía WhatsApp, sin login, sin Full Score ni pagos)
+Route::get('/acceso-musico/{token}', [MusicoPortalController::class, 'show'])->name('musico.portal');
+Route::get('/acceso-musico/{token}/obra/{obra}/audio', [MusicoPortalController::class, 'audio'])->name('musico.audio');
+Route::get('/acceso-musico/{token}/obra/{obra}/parte', [MusicoPortalController::class, 'parte'])->name('musico.parte');

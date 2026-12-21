@@ -1,0 +1,1440 @@
+@extends('layouts.admin')
+
+@section('title', $proyecto->nombre . ' — Proyectos Curupayty')
+@section('header_title', '🎭 ' . $proyecto->nombre)
+
+@push('styles')
+<style>
+    .proj-hero {
+        display: grid;
+        grid-template-columns: 200px 1fr;
+        gap: 1.5rem;
+        background: linear-gradient(135deg, #10151f 0%, #0b0f17 100%);
+        border: 1px solid rgba(229, 169, 60, 0.25);
+        border-radius: 14px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        position: relative;
+        overflow: hidden;
+    }
+    .proj-flyer-box {
+        width: 200px;
+        aspect-ratio: 3 / 4;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid rgba(229, 169, 60, 0.4);
+        background: #07090c;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+    .proj-flyer-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .kpi-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        gap: 0.85rem;
+        margin-top: 1.15rem;
+    }
+    .kpi-card {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 0.85rem 1rem;
+    }
+    .kpi-card.gold {
+        background: rgba(229, 169, 60, 0.07);
+        border-color: rgba(229, 169, 60, 0.35);
+    }
+    .kpi-lbl {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-muted);
+        margin-bottom: 0.25rem;
+    }
+    .kpi-val {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #fff;
+    }
+    .kpi-card.gold .kpi-val {
+        color: #f6d28b;
+    }
+
+    /* Tabs */
+    .tabs-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        border-bottom: 1px solid var(--border-color);
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.5rem;
+    }
+    .tab-btn {
+        background: transparent;
+        border: 1px solid transparent;
+        color: var(--text-secondary);
+        padding: 0.65rem 1.15rem;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.2s;
+    }
+    .tab-btn:hover {
+        color: #fff;
+        background: rgba(255, 255, 255, 0.04);
+    }
+    .tab-btn.active {
+        background: rgba(229, 169, 60, 0.14);
+        border-color: rgba(229, 169, 60, 0.45);
+        color: #f6d28b;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Pills & Badges */
+    .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.22rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+    }
+    .pill-cantado { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.35); }
+    .pill-instrumental { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35); }
+    .pill-ok { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .pill-warn { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .pill-muted { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+    .pill-lock { background: rgba(229, 169, 60, 0.14); color: #f6d28b; border: 1px solid rgba(229, 169, 60, 0.4); }
+
+    .btn-wa {
+        background: linear-gradient(135deg, #25D366, #128C7E);
+        color: #fff !important;
+        border: none;
+        padding: 0.42rem 0.8rem;
+        border-radius: 6px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .btn-wa:hover {
+        filter: brightness(1.08);
+        transform: translateY(-1px);
+    }
+    .btn-icon {
+        background: rgba(255,255,255,0.04);
+        border: 1px solid var(--border-color);
+        color: var(--text-secondary);
+        padding: 0.38rem 0.65rem;
+        border-radius: 6px;
+        font-size: 0.8rem;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        transition: all 0.15s;
+    }
+    .btn-icon:hover {
+        border-color: var(--accent-gold);
+        color: var(--accent-gold);
+    }
+    .btn-icon.danger:hover {
+        border-color: #ef4444;
+        color: #f87171;
+    }
+
+    /* Native Modal */
+    .modal-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(5, 7, 10, 0.82);
+        backdrop-filter: blur(4px);
+        z-index: 100;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        overflow-y: auto;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+        background: #0f141e;
+        border: 1px solid rgba(229, 169, 60, 0.35);
+        border-radius: 14px;
+        max-width: 640px;
+        width: 100%;
+        padding: 1.5rem;
+        max-height: 90vh;
+        overflow-y: auto;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+    }
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.15rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    audio.mini-audio {
+        height: 32px;
+        width: 210px;
+        filter: invert(0.92) hue-rotate(180deg);
+        opacity: 0.9;
+    }
+
+    @media (max-width: 780px) {
+        .proj-hero { grid-template-columns: 1fr; }
+        .proj-flyer-box { width: 100%; max-width: 240px; margin: 0 auto; }
+    }
+</style>
+@endpush
+
+@section('content')
+<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
+    <a href="{{ route('admin.proyectos.index') }}" class="btn-outline btn-sm">
+        <i class="fa-solid fa-arrow-left"></i> Todos los Proyectos
+    </a>
+    @if($isAdmin)
+        <form action="{{ route('admin.proyectos.destroy', $proyecto) }}" method="POST" data-confirm="¿Eliminar el proyecto <strong>{{ $proyecto->nombre }}</strong> junto con sus obras, músicos y costos?" data-danger="true" data-title="¿Eliminar Proyecto?">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="btn-icon danger">
+                <i class="fa-solid fa-trash"></i> Eliminar Proyecto
+            </button>
+        </form>
+    @endif
+</div>
+
+@if($errors->any())
+    <div class="alert-box alert-danger">
+        <strong>Revisá los datos ingresados:</strong>
+        <ul style="margin-left: 1.2rem; margin-top: 0.35rem;">
+            @foreach($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+
+{{-- HERO DEL PROYECTO --}}
+<div class="proj-hero">
+    <div class="proj-flyer-box">
+        @if($proyecto->flyer_url)
+            <a href="{{ $proyecto->flyer_url }}" target="_blank" title="Ver flyer en tamaño completo" style="display:block; width:100%; height:100%;">
+                <img src="{{ $proyecto->flyer_url }}" alt="Flyer {{ $proyecto->nombre }}">
+            </a>
+        @else
+            <div style="text-align: center; padding: 1rem; color: var(--text-muted);">
+                <i class="fa-regular fa-image" style="font-size: 2rem; color: var(--accent-gold); margin-bottom: 0.5rem;"></i>
+                <div style="font-size: 0.78rem;">Sin flyer cargado</div>
+                <button type="button" onclick="switchTab('tecnico')" class="btn-outline btn-sm" style="margin-top: 0.6rem;">Subir Flyer</button>
+            </div>
+        @endif
+    </div>
+
+    <div style="display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+            <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 0.65rem; margin-bottom: 0.4rem;">
+                <h1 style="font-family: 'Cinzel', serif; font-size: 1.75rem; color: #f6d28b; margin: 0;">
+                    {{ $proyecto->nombre }}
+                </h1>
+                <span class="pill pill-ok">{{ strtoupper(str_replace('_', ' ', $proyecto->estado)) }}</span>
+            </div>
+            @if($proyecto->subtitulo)
+                <div style="color: var(--text-secondary); font-size: 0.98rem; margin-bottom: 0.8rem;">{{ $proyecto->subtitulo }}</div>
+            @endif
+
+            <div style="display: flex; flex-wrap: wrap; gap: 1.25rem; font-size: 0.9rem; color: #e2e8f0;">
+                <span><i class="fa-regular fa-calendar" style="color: var(--accent-gold);"></i> {{ $proyecto->fecha_formateada }}</span>
+                @if($proyecto->hora)
+                    <span><i class="fa-regular fa-clock" style="color: var(--accent-gold);"></i> {{ $proyecto->hora }}</span>
+                @endif
+                @if($proyecto->lugar)
+                    <span><i class="fa-solid fa-location-dot" style="color: var(--accent-gold);"></i> {{ $proyecto->lugar }}</span>
+                @endif
+            </div>
+        </div>
+
+        <div class="kpi-row">
+            <div class="kpi-card">
+                <div class="kpi-lbl">Repertorio</div>
+                <div class="kpi-val">{{ $proyecto->obras->count() }} <span style="font-size:0.8rem; color:var(--text-secondary); font-weight:400;">obras</span></div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-lbl">Músicos Contratados</div>
+                <div class="kpi-val">{{ $proyecto->musicos->count() }} <span style="font-size:0.8rem; color:var(--text-secondary); font-weight:400;">integrantes</span></div>
+            </div>
+            @if($isAdmin && $resumenFinanciero)
+                <div class="kpi-card">
+                    <div class="kpi-lbl"><i class="fa-solid fa-lock" style="font-size:0.65rem;"></i> Honorarios Músicos</div>
+                    <div class="kpi-val" style="font-size: 1.05rem;">{{ \App\Models\Proyecto::formatGs($resumenFinanciero['total_musicos']) }}</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-lbl"><i class="fa-solid fa-lock" style="font-size:0.65rem;"></i> Otros Costos</div>
+                    <div class="kpi-val" style="font-size: 1.05rem;">{{ \App\Models\Proyecto::formatGs($resumenFinanciero['total_costos']) }}</div>
+                </div>
+                <div class="kpi-card gold">
+                    <div class="kpi-lbl"><i class="fa-solid fa-shield-halved" style="font-size:0.65rem;"></i> Presupuesto Total</div>
+                    <div class="kpi-val" style="font-size: 1.08rem;">{{ \App\Models\Proyecto::formatGs($resumenFinanciero['gran_total']) }}</div>
+                </div>
+            @endif
+        </div>
+    </div>
+</div>
+
+{{-- BARRA DE PESTAÑAS --}}
+<div class="tabs-bar">
+    <button type="button" class="tab-btn {{ $activeTab === 'repertorio' ? 'active' : '' }}" data-tab="repertorio" onclick="switchTab('repertorio')">
+        <i class="fa-solid fa-music"></i> Repertorio y Matriz de Partituras
+        <span class="badge-count" style="background: rgba(255,255,255,0.12); color: #fff;">{{ $proyecto->obras->count() }}</span>
+    </button>
+    <button type="button" class="tab-btn {{ $activeTab === 'musicos' ? 'active' : '' }}" data-tab="musicos" onclick="switchTab('musicos')">
+        <i class="fa-solid fa-users"></i> Músicos y Enlaces Mágicos
+        <span class="badge-count" style="background: rgba(255,255,255,0.12); color: #fff;">{{ $proyecto->musicos->count() }}</span>
+    </button>
+    <button type="button" class="tab-btn {{ $activeTab === 'tecnico' ? 'active' : '' }}" data-tab="tecnico" onclick="switchTab('tecnico')">
+        <i class="fa-solid fa-sliders"></i> Detalles Técnicos y Flyer
+    </button>
+    @if($isAdmin)
+        <button type="button" class="tab-btn {{ $activeTab === 'costos' ? 'active' : '' }}" data-tab="costos" onclick="switchTab('costos')">
+            <i class="fa-solid fa-coins"></i> Otros Costos y Presupuesto
+            <span class="badge-count">{{ $proyecto->costos->count() }}</span>
+        </button>
+    @endif
+</div>
+
+{{-- ===================================================================== --}}
+{{-- TAB 1: REPERTORIO Y MATRIZ DE PARTITURAS                              --}}
+{{-- ===================================================================== --}}
+<div id="tab-repertorio" class="tab-panel {{ $activeTab === 'repertorio' ? 'active' : '' }}">
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
+            <div>
+                <h3 style="font-size: 1.1rem; color: #f6d28b; margin-bottom: 0.2rem;">
+                    🎼 Repertorio del Proyecto
+                </h3>
+                <p style="font-size: 0.84rem; color: var(--text-secondary);">
+                    Configurá el nombre, modalidad (cantado / instrumental), audio MP3, partes por instrumento y Full Score (exclusivo Director / Admin).
+                </p>
+            </div>
+            <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                <button type="button" class="btn-outline btn-sm filter-obra-btn active" onclick="filterObras('all', this)">Todas</button>
+                <button type="button" class="btn-outline btn-sm filter-obra-btn" onclick="filterObras('cantado', this)">Cantadas</button>
+                <button type="button" class="btn-outline btn-sm filter-obra-btn" onclick="filterObras('instrumental', this)">Instrumentales</button>
+                <button type="button" class="btn-gold btn-sm" onclick="openModal('modal-nueva-obra')">
+                    <i class="fa-solid fa-plus"></i> Agregar Obra
+                </button>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 50px;">#</th>
+                        <th>Obra / Modalidad</th>
+                        <th>Audio MP3</th>
+                        <th>Partes (Músicos)</th>
+                        @if($canAccessFullScore)
+                            <th>Full Score <span style="font-size: 0.68rem; color: var(--accent-gold);">(Director/Admin)</span></th>
+                        @endif
+                        <th style="text-align: right;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($proyecto->obras as $obra)
+                        <tr class="obra-row" data-tipo="{{ $obra->tipo }}">
+                            <td style="font-weight: 700; color: var(--accent-gold);">{{ $obra->orden }}</td>
+                            <td>
+                                <div style="font-weight: 700; color: #fff; font-size: 0.95rem;">{{ $obra->titulo }}</div>
+                                <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.35rem; align-items: center;">
+                                    <span class="pill {{ $obra->tipo === 'instrumental' ? 'pill-instrumental' : 'pill-cantado' }}">
+                                        <i class="fa-solid {{ $obra->tipo === 'instrumental' ? 'fa-guitar' : 'fa-microphone' }}"></i>
+                                        {{ $obra->tipo_label }}
+                                    </span>
+                                    @if($obra->tonalidad)
+                                        <span class="pill pill-muted">Tono: {{ $obra->tonalidad }}</span>
+                                    @endif
+                                </div>
+                            </td>
+                            <td>
+                                @if($obra->audio_path)
+                                    <audio controls preload="none" class="mini-audio" src="{{ route('admin.proyectos.obras.archivo', [$proyecto, $obra, 'audio']) }}"></audio>
+                                @else
+                                    <span style="color: var(--text-muted); font-size: 0.8rem;">Sin MP3</span>
+                                @endif
+                            </td>
+                            <td>
+                                <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+                                    <div style="display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center;">
+                                        @if($obra->partes_general_path)
+                                            <a href="{{ route('admin.proyectos.obras.archivo', [$proyecto, $obra, 'partes']) }}" target="_blank" class="btn-icon" title="Ver cuadernillo de partes">
+                                                <i class="fa-solid fa-file-pdf" style="color: #f87171;"></i> Partes PDF
+                                            </a>
+                                        @else
+                                            <span style="color: var(--text-muted); font-size: 0.78rem;">Sin PDF general</span>
+                                        @endif
+                                        <button type="button" class="btn-icon" onclick="openParteModal({{ $obra->id }}, @js($obra->titulo))" title="Subir parte individual por instrumento">
+                                            <i class="fa-solid fa-plus" style="color: var(--accent-gold);"></i> Parte
+                                        </button>
+                                    </div>
+
+                                    @if($obra->partes->isNotEmpty())
+                                        <div style="display: flex; gap: 0.3rem; flex-wrap: wrap;">
+                                            @foreach($obra->partes as $parte)
+                                                <span class="pill pill-muted" style="font-size: 0.72rem; padding: 0.18rem 0.5rem;">
+                                                    <a href="{{ route('admin.proyectos.partes.archivo', [$proyecto, $parte]) }}" target="_blank" style="color: #e2e8f0; text-decoration: none;">
+                                                        <i class="fa-regular fa-file-pdf" style="color: var(--accent-gold);"></i> {{ $parte->instrumento }}
+                                                    </a>
+                                                    <form action="{{ route('admin.proyectos.obras.partes.destroy', [$proyecto, $parte]) }}" method="POST" style="display:inline;" data-confirm="¿Eliminar la parte <strong>{{ $parte->instrumento }}</strong> de {{ $obra->titulo }}?" data-danger="true">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" style="background:none; border:none; color:#f87171; cursor:pointer; margin-left:4px; font-size:0.7rem;" title="Quitar parte">&times;</button>
+                                                    </form>
+                                                </span>
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                </div>
+                            </td>
+                            @if($canAccessFullScore)
+                                <td>
+                                    @if($obra->full_score_path)
+                                        <a href="{{ route('admin.proyectos.obras.archivo', [$proyecto, $obra, 'full_score']) }}" target="_blank" class="pill pill-lock" style="text-decoration: none; padding: 0.35rem 0.7rem;">
+                                            <i class="fa-solid fa-lock"></i> Ver Full Score
+                                        </a>
+                                    @else
+                                        <span style="color: var(--text-muted); font-size: 0.8rem;">No cargado</span>
+                                    @endif
+                                </td>
+                            @endif
+                            <td style="text-align: right; white-space: nowrap;">
+                                <button type="button" class="btn-icon" onclick="openEditObraModal(@js([
+                                    'id' => $obra->id,
+                                    'orden' => $obra->orden,
+                                    'titulo' => $obra->titulo,
+                                    'tipo' => $obra->tipo,
+                                    'tonalidad' => $obra->tonalidad,
+                                    'arreglista' => $obra->arreglista,
+                                    'notas' => $obra->notas,
+                                ]))" title="Editar obra">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <form action="{{ route('admin.proyectos.obras.destroy', [$proyecto, $obra]) }}" method="POST" style="display:inline;" data-confirm="¿Eliminar la obra <strong>{{ $obra->titulo }}</strong> del proyecto?" data-danger="true">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn-icon danger" title="Eliminar obra">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="{{ $canAccessFullScore ? 6 : 5 }}" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                                Aún no hay obras en el repertorio. Hacé clic en "Agregar Obra" para comenzar.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {{-- MATRIZ DE PARTITURAS VISUAL --}}
+    @if($proyecto->obras->isNotEmpty() && $instrumentosMatriz->isNotEmpty())
+        <div class="card">
+            <h3 style="font-size: 1rem; color: #f6d28b; margin-bottom: 0.35rem;">
+                <i class="fa-solid fa-table-cells"></i> Matriz de Partituras (Obras × Instrumentos)
+            </h3>
+            <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                <span class="pill pill-ok" style="font-size:0.7rem;">Parte individual</span> PDF específico cargado para ese instrumento ·
+                <span class="pill pill-muted" style="font-size:0.7rem;">Cuadernillo</span> Usa el PDF general de Partes ·
+                <span style="color: var(--text-muted);">— Sin partitura</span>
+            </p>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Obra</th>
+                            @foreach($instrumentosMatriz as $inst)
+                                <th style="text-align: center;">{{ $inst }}</th>
+                            @endforeach
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($proyecto->obras as $obra)
+                            <tr>
+                                <td style="font-weight: 600; font-size: 0.85rem;">{{ $obra->orden }}. {{ $obra->titulo }}</td>
+                                @foreach($instrumentosMatriz as $inst)
+                                    @php
+                                        $parteExacta = $obra->partes->first(fn($p) => mb_strtolower($p->instrumento) === mb_strtolower($inst));
+                                    @endphp
+                                    <td style="text-align: center;">
+                                        @if($parteExacta)
+                                            <a href="{{ route('admin.proyectos.partes.archivo', [$proyecto, $parteExacta]) }}" target="_blank" class="pill pill-ok" style="text-decoration:none; font-size:0.7rem;" title="Ver parte individual">
+                                                <i class="fa-solid fa-check"></i> PDF
+                                            </a>
+                                        @elseif($obra->partes_general_path)
+                                            <a href="{{ route('admin.proyectos.obras.archivo', [$proyecto, $obra, 'partes']) }}" target="_blank" class="pill pill-muted" style="text-decoration:none; font-size:0.7rem;" title="Usa cuadernillo general de partes">
+                                                General
+                                            </a>
+                                        @else
+                                            <span style="color: var(--text-muted);">—</span>
+                                        @endif
+                                    </td>
+                                @endforeach
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
+</div>
+
+{{-- ===================================================================== --}}
+{{-- TAB 2: MÚSICOS, PAGOS (SOLO ADMIN) Y ENLACES MÁGICOS WHATSAPP         --}}
+{{-- ===================================================================== --}}
+<div id="tab-musicos" class="tab-panel {{ $activeTab === 'musicos' ? 'active' : '' }}">
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
+            <div>
+                <h3 style="font-size: 1.1rem; color: #f6d28b; margin-bottom: 0.2rem;">
+                    🎻 Músicos Contratados y Enlaces Mágicos
+                </h3>
+                <p style="font-size: 0.84rem; color: var(--text-secondary);">
+                    Compartí el enlace mágico por WhatsApp para que cada músico escuche los MP3 y lea su parte.
+                    @if($isAdmin)
+                        <strong style="color: #f6d28b;">Los honorarios y pagos son visibles únicamente para el Administrador.</strong>
+                    @endif
+                </p>
+            </div>
+            <button type="button" class="btn-gold btn-sm" onclick="openModal('modal-nuevo-musico')">
+                <i class="fa-solid fa-user-plus"></i> Agregar Músico
+            </button>
+        </div>
+
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Músico</th>
+                        <th>Instrumento / Parte Matriz</th>
+                        <th>Acceso Mágico (WhatsApp)</th>
+                        @if($isAdmin)
+                            <th>Honorario (Solo Admin)</th>
+                            <th>Estado Pago</th>
+                        @endif
+                        <th style="text-align: right;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($proyecto->musicos as $musico)
+                        <tr>
+                            <td>
+                                <div style="font-weight: 700; color: #fff;">{{ $musico->nombre }}</div>
+                                <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.2rem;">
+                                    @if($musico->telefono)
+                                        <i class="fa-brands fa-whatsapp" style="color: #4ade80;"></i> {{ $musico->telefono }}
+                                    @else
+                                        <span style="color: var(--text-muted);">Sin teléfono cargado</span>
+                                    @endif
+                                </div>
+                            </td>
+                            <td>
+                                <span class="pill pill-lock">{{ $musico->instrumento }}</span>
+                                @if($musico->parte_asignada && $musico->parte_asignada !== $musico->instrumento)
+                                    <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                                        Parte: {{ $musico->parte_asignada }}
+                                    </div>
+                                @endif
+                                @if($musico->partesAsignadas->isNotEmpty())
+                                    <div style="font-size: 0.72rem; color: #4ade80; margin-top: 0.2rem;">
+                                        +{{ $musico->partesAsignadas->count() }} parte(s) específica(s)
+                                    </div>
+                                @endif
+                            </td>
+                            <td>
+                                <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center;">
+                                    <a href="{{ $musico->whatsapp_url }}" target="_blank" class="btn-wa" title="Enviar enlace mágico por WhatsApp">
+                                        <i class="fa-brands fa-whatsapp"></i> WhatsApp
+                                    </a>
+                                    <button type="button" class="btn-icon" onclick="copyMagicLink(@js($musico->magic_url), @js($musico->nombre))" title="Copiar enlace mágico">
+                                        <i class="fa-regular fa-copy"></i> Copiar
+                                    </button>
+                                    <a href="{{ $musico->magic_url }}" target="_blank" class="btn-icon" title="Abrir vista del músico">
+                                        <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                    </a>
+                                </div>
+                                <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 0.35rem;">
+                                    @if($musico->accesos_count > 0)
+                                        <span style="color: #4ade80;">● {{ $musico->accesos_count }} ingreso(s)</span>
+                                        · Último: {{ $musico->ultimo_acceso_at?->diffForHumans() }}
+                                    @else
+                                        <span>○ Aún no ingresó al enlace</span>
+                                    @endif
+                                </div>
+                            </td>
+                            @if($isAdmin)
+                                <td style="font-weight: 700; color: #f6d28b; white-space: nowrap;">
+                                    {{ \App\Models\Proyecto::formatGs($musico->honorario_gs) }}
+                                </td>
+                                <td>
+                                    <form action="{{ route('admin.proyectos.musicos.toggle_pago', [$proyecto, $musico]) }}" method="POST" style="display:inline;">
+                                        @csrf
+                                        <button type="submit" class="pill {{ $musico->estado_pago === 'pagado' ? 'pill-ok' : 'pill-warn' }}" style="cursor:pointer;" title="Clic para alternar Pagado / Pendiente">
+                                            <i class="fa-solid {{ $musico->estado_pago === 'pagado' ? 'fa-circle-check' : 'fa-clock' }}"></i>
+                                            {{ ucfirst($musico->estado_pago) }}
+                                        </button>
+                                    </form>
+                                </td>
+                            @endif
+                            <td style="text-align: right; white-space: nowrap;">
+                                <button type="button" class="btn-icon" onclick="openEditMusicoModal(@js([
+                                    'id' => $musico->id,
+                                    'nombre' => $musico->nombre,
+                                    'instrumento' => $musico->instrumento,
+                                    'parte_asignada' => $musico->parte_asignada,
+                                    'telefono' => $musico->telefono,
+                                    'email' => $musico->email,
+                                    'estado_confirmacion' => $musico->estado_confirmacion,
+                                    'honorario_gs' => $isAdmin ? $musico->honorario_gs : 0,
+                                    'estado_pago' => $isAdmin ? $musico->estado_pago : 'pendiente',
+                                    'notas_pago' => $isAdmin ? $musico->notas_pago : '',
+                                    'magic_link_activo' => $musico->magic_link_activo,
+                                    'partes_ids' => $musico->partesAsignadas->pluck('id')->all(),
+                                ]))" title="Editar músico y asociar partituras">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <form action="{{ route('admin.proyectos.musicos.regenerar_token', [$proyecto, $musico]) }}" method="POST" style="display:inline;" data-confirm="¿Regenerar el enlace mágico de <strong>{{ $musico->nombre }}</strong>? El enlace anterior dejará de funcionar.">
+                                    @csrf
+                                    <button type="submit" class="btn-icon" title="Regenerar enlace mágico">
+                                        <i class="fa-solid fa-rotate"></i>
+                                    </button>
+                                </form>
+                                <form action="{{ route('admin.proyectos.musicos.destroy', [$proyecto, $musico]) }}" method="POST" style="display:inline;" data-confirm="¿Remover a <strong>{{ $musico->nombre }}</strong> de este proyecto?" data-danger="true">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn-icon danger" title="Eliminar músico">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="{{ $isAdmin ? 6 : 4 }}" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                                No hay músicos cargados aún.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+                @if($isAdmin && $resumenFinanciero && $proyecto->musicos->isNotEmpty())
+                    <tfoot>
+                        <tr style="background: rgba(229, 169, 60, 0.08);">
+                            <td colspan="3" style="font-weight: 700; color: #f6d28b;">
+                                TOTAL HONORARIOS MÚSICOS ({{ $proyecto->musicos->count() }} integrantes)
+                            </td>
+                            <td style="font-weight: 800; color: #f6d28b; font-size: 1rem;">
+                                {{ \App\Models\Proyecto::formatGs($resumenFinanciero['total_musicos']) }}
+                            </td>
+                            <td colspan="2" style="font-size: 0.82rem; color: var(--text-secondary);">
+                                Pagado: <strong style="color:#4ade80;">{{ \App\Models\Proyecto::formatGs($resumenFinanciero['pagado_musicos']) }}</strong> ·
+                                Pendiente: <strong style="color:#fbbf24;">{{ \App\Models\Proyecto::formatGs($resumenFinanciero['pendiente_musicos']) }}</strong>
+                            </td>
+                        </tr>
+                    </tfoot>
+                @endif
+            </table>
+        </div>
+    </div>
+</div>
+
+{{-- ===================================================================== --}}
+{{-- TAB 3: DETALLES TÉCNICOS Y FLYER                                      --}}
+{{-- ===================================================================== --}}
+<div id="tab-tecnico" class="tab-panel {{ $activeTab === 'tecnico' ? 'active' : '' }}">
+    <form action="{{ route('admin.proyectos.update', $proyecto) }}" method="POST" enctype="multipart/form-data">
+        @csrf
+        @method('PUT')
+        <input type="hidden" name="_tab" value="tecnico">
+
+        <div class="card">
+            <h3 style="color: #f6d28b; margin-bottom: 1.25rem; font-size: 1.05rem;">
+                <i class="fa-regular fa-image"></i> Datos del Concierto y Flyer
+            </h3>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+                <div class="form-group">
+                    <label class="form-label">Nombre del Proyecto *</label>
+                    <input type="text" name="nombre" class="form-control" value="{{ old('nombre', $proyecto->nombre) }}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Subtítulo</label>
+                    <input type="text" name="subtitulo" class="form-control" value="{{ old('subtitulo', $proyecto->subtitulo) }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Estado</label>
+                    <select name="estado" class="form-control">
+                        @foreach(['borrador' => 'Borrador', 'en_preparacion' => 'En preparación', 'confirmado' => 'Confirmado', 'finalizado' => 'Finalizado', 'cancelado' => 'Cancelado'] as $val => $lbl)
+                            <option value="{{ $val }}" @selected(old('estado', $proyecto->estado) === $val)>{{ $lbl }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem;">
+                <div class="form-group">
+                    <label class="form-label">Fecha</label>
+                    <input type="date" name="fecha" class="form-control" value="{{ old('fecha', $proyecto->fecha?->format('Y-m-d')) }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Hora</label>
+                    <input type="text" name="hora" class="form-control" value="{{ old('hora', $proyecto->hora) }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Lugar / Sede</label>
+                    <input type="text" name="lugar" class="form-control" value="{{ old('lugar', $proyecto->lugar) }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Dirección</label>
+                    <input type="text" name="direccion" class="form-control" value="{{ old('direccion', $proyecto->direccion) }}">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Reemplazar / Subir Flyer del Concierto (JPG, PNG, WEBP)</label>
+                <input type="file" name="flyer" class="form-control" accept="image/*">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label">Descripción</label>
+                <textarea name="descripcion" rows="3" class="form-control">{{ old('descripcion', $proyecto->descripcion) }}</textarea>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="color: #f6d28b; margin-bottom: 1.25rem; font-size: 1.05rem;">
+                <i class="fa-solid fa-sliders"></i> Detalles Técnicos, Rider y Logística
+            </h3>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+                <div class="form-group">
+                    <label class="form-label">Hora de Prueba de Sonido</label>
+                    <input type="text" name="hora_prueba_sonido" class="form-control" value="{{ old('hora_prueba_sonido', $proyecto->hora_prueba_sonido) }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Vestimenta / Dress Code</label>
+                    <input type="text" name="vestimenta" class="form-control" value="{{ old('vestimenta', $proyecto->vestimenta) }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Contacto Técnico / Productor</label>
+                    <input type="text" name="contacto_tecnico" class="form-control" value="{{ old('contacto_tecnico', $proyecto->contacto_tecnico) }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Teléfono Técnico</label>
+                    <input type="text" name="telefono_tecnico" class="form-control" value="{{ old('telefono_tecnico', $proyecto->telefono_tecnico) }}">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Rider Técnico (Sonido, Micrófonos, Sillas, Atriles, Monitoreo, Luces)</label>
+                <textarea name="rider_tecnico" rows="5" class="form-control">{{ old('rider_tecnico', $proyecto->rider_tecnico) }}</textarea>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Notas Técnicas</label>
+                    <textarea name="notas_tecnicas" rows="3" class="form-control">{{ old('notas_tecnicas', $proyecto->notas_tecnicas) }}</textarea>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Indicaciones para Músicos (visible en Enlace Mágico)</label>
+                    <textarea name="notas_musicos" rows="3" class="form-control">{{ old('notas_musicos', $proyecto->notas_musicos) }}</textarea>
+                </div>
+            </div>
+
+            <div style="margin-top: 1.25rem; display: flex; justify-content: flex-end;">
+                <button type="submit" class="btn-gold">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar Detalles Técnicos
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+{{-- ===================================================================== --}}
+{{-- TAB 4: OTROS COSTOS Y PRODUCCIÓN (SOLO ADMIN)                         --}}
+{{-- ===================================================================== --}}
+@if($isAdmin)
+<div id="tab-costos" class="tab-panel {{ $activeTab === 'costos' ? 'active' : '' }}">
+    @if($resumenFinanciero)
+        <div class="card" style="background: linear-gradient(135deg, rgba(229,169,60,0.08), rgba(16,21,31,0.95)); border-color: rgba(229,169,60,0.35);">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                <div>
+                    <div style="font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent-gold); font-weight: 700;">
+                        <i class="fa-solid fa-shield-halved"></i> Resumen Financiero — Solo Administrador
+                    </div>
+                    <div style="font-size: 1.65rem; font-weight: 800; color: #fff; margin-top: 0.2rem;">
+                        {{ \App\Models\Proyecto::formatGs($resumenFinanciero['gran_total']) }}
+                    </div>
+                </div>
+                <div style="display: flex; gap: 1.5rem; flex-wrap: wrap; font-size: 0.88rem;">
+                    <div>
+                        <div style="color: var(--text-muted); font-size: 0.75rem;">Músicos ({{ $proyecto->musicos->count() }})</div>
+                        <div style="font-weight: 700; color: #fff;">{{ \App\Models\Proyecto::formatGs($resumenFinanciero['total_musicos']) }}</div>
+                    </div>
+                    <div>
+                        <div style="color: var(--text-muted); font-size: 0.75rem;">Producción / Otros Costos</div>
+                        <div style="font-weight: 700; color: #fff;">{{ \App\Models\Proyecto::formatGs($resumenFinanciero['total_costos']) }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
+            <div>
+                <h3 style="font-size: 1.1rem; color: #f6d28b; margin-bottom: 0.2rem;">
+                    🎛️ Otros Costos de Producción (Sonido, Luces, Escenografía, Equipos)
+                </h3>
+                <p style="font-size: 0.84rem; color: var(--text-secondary);">
+                    Registrá proveedores técnicos, alquileres, iluminación, escenografía, transporte y logística.
+                </p>
+            </div>
+            <button type="button" class="btn-gold btn-sm" onclick="openModal('modal-nuevo-costo')">
+                <i class="fa-solid fa-plus"></i> Agregar Costo
+            </button>
+        </div>
+
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Categoría</th>
+                        <th>Concepto</th>
+                        <th>Proveedor</th>
+                        <th>Monto</th>
+                        <th>Estado</th>
+                        <th style="text-align: right;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($proyecto->costos as $costo)
+                        <tr>
+                            <td>
+                                <span class="pill pill-muted">
+                                    <i class="fa-solid {{ $costo->categoria_icon }}" style="color: var(--accent-gold);"></i>
+                                    {{ $costo->categoria_label }}
+                                </span>
+                            </td>
+                            <td>
+                                <div style="font-weight: 600; color: #fff;">{{ $costo->concepto }}</div>
+                                @if($costo->notas)
+                                    <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.2rem;">{{ $costo->notas }}</div>
+                                @endif
+                            </td>
+                            <td>
+                                <div>{{ $costo->proveedor ?: '—' }}</div>
+                                @if($costo->contacto_proveedor)
+                                    <div style="font-size: 0.76rem; color: var(--text-muted);">{{ $costo->contacto_proveedor }}</div>
+                                @endif
+                            </td>
+                            <td style="font-weight: 700; color: #f6d28b; white-space: nowrap;">
+                                {{ \App\Models\Proyecto::formatGs($costo->monto_gs) }}
+                            </td>
+                            <td>
+                                @php
+                                    $pillClass = match($costo->estado) {
+                                        'cubierto', 'pagado' => 'pill-ok',
+                                        'pendiente' => 'pill-warn',
+                                        default => 'pill-muted',
+                                    };
+                                @endphp
+                                <span class="pill {{ $pillClass }}">{{ ucfirst($costo->estado) }}</span>
+                            </td>
+                            <td style="text-align: right; white-space: nowrap;">
+                                <button type="button" class="btn-icon" onclick="openEditCostoModal(@js([
+                                    'id' => $costo->id,
+                                    'categoria' => $costo->categoria,
+                                    'concepto' => $costo->concepto,
+                                    'proveedor' => $costo->proveedor,
+                                    'contacto_proveedor' => $costo->contacto_proveedor,
+                                    'monto_gs' => $costo->monto_gs,
+                                    'estado' => $costo->estado,
+                                    'notas' => $costo->notas,
+                                ]))" title="Editar costo">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <form action="{{ route('admin.proyectos.costos.destroy', [$proyecto, $costo]) }}" method="POST" style="display:inline;" data-confirm="¿Eliminar el costo <strong>{{ $costo->concepto }}</strong>?" data-danger="true">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn-icon danger" title="Eliminar costo">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                                No hay otros costos registrados todavía.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+@endif
+
+{{-- ===================================================================== --}}
+{{-- MODALES                                                               --}}
+{{-- ===================================================================== --}}
+
+{{-- Modal: Nueva Obra --}}
+<div id="modal-nueva-obra" class="modal-backdrop">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 style="color: #f6d28b; font-size: 1.08rem;"><i class="fa-solid fa-music"></i> Agregar Obra al Repertorio</h3>
+            <button type="button" class="btn-icon" onclick="closeModal('modal-nueva-obra')">&times;</button>
+        </div>
+        <form action="{{ route('admin.proyectos.obras.store', $proyecto) }}" method="POST" enctype="multipart/form-data">
+            @csrf
+            <div style="display: grid; grid-template-columns: 80px 1fr; gap: 0.75rem;">
+                <div class="form-group">
+                    <label class="form-label">Orden</label>
+                    <input type="number" name="orden" class="form-control" value="{{ ($proyecto->obras->max('orden') ?? 0) + 1 }}" min="1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Nombre de la Obra *</label>
+                    <input type="text" name="titulo" class="form-control" required placeholder="Ej: Noche de Paz">
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <div class="form-group">
+                    <label class="form-label">Modalidad *</label>
+                    <select name="tipo" class="form-control">
+                        <option value="cantado">Cantado</option>
+                        <option value="instrumental">Instrumental</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tonalidad</label>
+                    <input type="text" name="tonalidad" class="form-control" placeholder="Ej: G, Gm, F, D">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Audio MP3 de Referencia</label>
+                <input type="file" name="audio_file" class="form-control" accept=".mp3,.wav,.m4a,.ogg">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Partes (PDF general para músicos)</label>
+                <input type="file" name="partes_general_file" class="form-control" accept=".pdf">
+            </div>
+            @if($canAccessFullScore)
+                <div class="form-group">
+                    <label class="form-label"><i class="fa-solid fa-lock" style="color:var(--accent-gold);"></i> Full Score — Partitura Completa (Solo Director/Admin)</label>
+                    <input type="file" name="full_score_file" class="form-control" accept=".pdf">
+                </div>
+            @endif
+            <div class="form-group">
+                <label class="form-label">Notas / Indicaciones</label>
+                <textarea name="notas" rows="2" class="form-control"></textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+                <button type="button" class="btn-outline" onclick="closeModal('modal-nueva-obra')">Cancelar</button>
+                <button type="submit" class="btn-gold">Guardar Obra</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- Modal: Editar Obra --}}
+<div id="modal-editar-obra" class="modal-backdrop">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 style="color: #f6d28b; font-size: 1.08rem;"><i class="fa-solid fa-pen"></i> Editar Obra</h3>
+            <button type="button" class="btn-icon" onclick="closeModal('modal-editar-obra')">&times;</button>
+        </div>
+        <form id="form-editar-obra" method="POST" enctype="multipart/form-data">
+            @csrf
+            @method('PUT')
+            <div style="display: grid; grid-template-columns: 80px 1fr; gap: 0.75rem;">
+                <div class="form-group">
+                    <label class="form-label">Orden</label>
+                    <input type="number" name="orden" id="edit-obra-orden" class="form-control" min="1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Nombre de la Obra *</label>
+                    <input type="text" name="titulo" id="edit-obra-titulo" class="form-control" required>
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <div class="form-group">
+                    <label class="form-label">Modalidad *</label>
+                    <select name="tipo" id="edit-obra-tipo" class="form-control">
+                        <option value="cantado">Cantado</option>
+                        <option value="instrumental">Instrumental</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tonalidad</label>
+                    <input type="text" name="tonalidad" id="edit-obra-tonalidad" class="form-control">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Reemplazar Audio MP3 (opcional)</label>
+                <input type="file" name="audio_file" class="form-control" accept=".mp3,.wav,.m4a,.ogg">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Reemplazar Partes PDF (opcional)</label>
+                <input type="file" name="partes_general_file" class="form-control" accept=".pdf">
+            </div>
+            @if($canAccessFullScore)
+                <div class="form-group">
+                    <label class="form-label"><i class="fa-solid fa-lock" style="color:var(--accent-gold);"></i> Reemplazar Full Score PDF (Solo Director/Admin)</label>
+                    <input type="file" name="full_score_file" class="form-control" accept=".pdf">
+                </div>
+            @endif
+            <div class="form-group">
+                <label class="form-label">Notas</label>
+                <textarea name="notas" id="edit-obra-notas" rows="2" class="form-control"></textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+                <button type="button" class="btn-outline" onclick="closeModal('modal-editar-obra')">Cancelar</button>
+                <button type="submit" class="btn-gold">Actualizar Obra</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- Modal: Subir Parte por Instrumento --}}
+<div id="modal-subir-parte" class="modal-backdrop">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 style="color: #f6d28b; font-size: 1.05rem;"><i class="fa-solid fa-file-pdf"></i> Cargar Parte — <span id="parte-obra-titulo"></span></h3>
+            <button type="button" class="btn-icon" onclick="closeModal('modal-subir-parte')">&times;</button>
+        </div>
+        <form id="form-subir-parte" method="POST" enctype="multipart/form-data">
+            @csrf
+            <div class="form-group">
+                <label class="form-label">Instrumento / Parte *</label>
+                <input type="text" name="instrumento" list="instrumentos-sugeridos" class="form-control" required placeholder="Ej: Violín, Violín I, Viola, Cello, Contrabajo, Flauta, Voz">
+                <datalist id="instrumentos-sugeridos">
+                    <option value="Violín">
+                    <option value="Violín I">
+                    <option value="Violín II">
+                    <option value="Viola">
+                    <option value="Cello">
+                    <option value="Contrabajo">
+                    <option value="Flauta">
+                    <option value="Voz">
+                    <option value="Guitarra">
+                </datalist>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Archivo PDF de la Parte *</label>
+                <input type="file" name="archivo" class="form-control" accept=".pdf" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Notas (opcional)</label>
+                <input type="text" name="notas" class="form-control" placeholder="Ej: Revisado con arcadas">
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+                <button type="button" class="btn-outline" onclick="closeModal('modal-subir-parte')">Cancelar</button>
+                <button type="submit" class="btn-gold">Subir Parte</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- Modal: Nuevo Músico --}}
+<div id="modal-nuevo-musico" class="modal-backdrop">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 style="color: #f6d28b; font-size: 1.08rem;"><i class="fa-solid fa-user-plus"></i> Agregar Músico al Proyecto</h3>
+            <button type="button" class="btn-icon" onclick="closeModal('modal-nuevo-musico')">&times;</button>
+        </div>
+        <form action="{{ route('admin.proyectos.musicos.store', $proyecto) }}" method="POST">
+            @csrf
+            <div class="form-group">
+                <label class="form-label">Nombre Completo *</label>
+                <input type="text" name="nombre" class="form-control" required placeholder="Ej: Maura Mármol">
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <div class="form-group">
+                    <label class="form-label">Instrumento / Rol *</label>
+                    <input type="text" name="instrumento" list="instrumentos-sugeridos" class="form-control" required placeholder="Ej: Violín">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Parte en la Matriz de Partituras</label>
+                    <input type="text" name="parte_asignada" list="instrumentos-sugeridos" class="form-control" placeholder="Igual al instrumento si se deja vacío">
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <div class="form-group">
+                    <label class="form-label">WhatsApp / Teléfono</label>
+                    <input type="text" name="telefono" class="form-control" placeholder="Ej: 0981123456">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email (opcional)</label>
+                    <input type="email" name="email" class="form-control">
+                </div>
+            </div>
+            @if($isAdmin)
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; background: rgba(229,169,60,0.06); padding: 0.85rem; border-radius: 8px; border: 1px solid rgba(229,169,60,0.25); margin-bottom: 1rem;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label"><i class="fa-solid fa-lock"></i> Honorario (Gs)</label>
+                        <input type="number" name="honorario_gs" class="form-control" value="150000" min="0" step="1000">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label">Estado de Pago</label>
+                        <select name="estado_pago" class="form-control">
+                            <option value="pendiente">Pendiente</option>
+                            <option value="parcial">Parcial</option>
+                            <option value="pagado">Pagado</option>
+                        </select>
+                    </div>
+                </div>
+            @endif
+            <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+                <button type="button" class="btn-outline" onclick="closeModal('modal-nuevo-musico')">Cancelar</button>
+                <button type="submit" class="btn-gold">Guardar y Generar Enlace Mágico</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- Modal: Editar Músico --}}
+<div id="modal-editar-musico" class="modal-backdrop">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 style="color: #f6d28b; font-size: 1.08rem;"><i class="fa-solid fa-user-pen"></i> Editar Músico y Partituras</h3>
+            <button type="button" class="btn-icon" onclick="closeModal('modal-editar-musico')">&times;</button>
+        </div>
+        <form id="form-editar-musico" method="POST">
+            @csrf
+            @method('PUT')
+            <input type="hidden" name="sync_partes" value="1">
+            <div class="form-group">
+                <label class="form-label">Nombre Completo *</label>
+                <input type="text" name="nombre" id="edit-mus-nombre" class="form-control" required>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <div class="form-group">
+                    <label class="form-label">Instrumento *</label>
+                    <input type="text" name="instrumento" id="edit-mus-instrumento" list="instrumentos-sugeridos" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Parte en la Matriz</label>
+                    <input type="text" name="parte_asignada" id="edit-mus-parte" list="instrumentos-sugeridos" class="form-control">
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem;">
+                <div class="form-group">
+                    <label class="form-label">WhatsApp / Teléfono</label>
+                    <input type="text" name="telefono" id="edit-mus-telefono" class="form-control" placeholder="0981...">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" name="email" id="edit-mus-email" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Confirmación</label>
+                    <select name="estado_confirmacion" id="edit-mus-confirmacion" class="form-control">
+                        <option value="confirmado">Confirmado</option>
+                        <option value="pendiente">Pendiente</option>
+                        <option value="cancelado">Cancelado</option>
+                    </select>
+                </div>
+            </div>
+            @if($isAdmin)
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; background: rgba(229,169,60,0.06); padding: 0.85rem; border-radius: 8px; border: 1px solid rgba(229,169,60,0.25); margin-bottom: 1rem;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label"><i class="fa-solid fa-lock"></i> Honorario (Gs)</label>
+                        <input type="number" name="honorario_gs" id="edit-mus-honorario" class="form-control" min="0" step="1000">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label">Estado de Pago</label>
+                        <select name="estado_pago" id="edit-mus-pago" class="form-control">
+                            <option value="pendiente">Pendiente</option>
+                            <option value="parcial">Parcial</option>
+                            <option value="pagado">Pagado</option>
+                        </select>
+                    </div>
+                </div>
+            @endif
+
+            @php
+                $todasLasPartes = $proyecto->obras->flatMap(fn($o) => $o->partes->map(fn($p) => ['obra' => $o->titulo, 'parte' => $p]));
+            @endphp
+            @if($todasLasPartes->isNotEmpty())
+                <div class="form-group">
+                    <label class="form-label">Asociación específica de Partes de la Matriz (opcional)</label>
+                    <div style="max-height: 150px; overflow-y: auto; background: #090c12; border: 1px solid var(--border-color); border-radius: 6px; padding: 0.65rem; display: flex; flex-direction: column; gap: 0.4rem;">
+                        @foreach($todasLasPartes as $item)
+                            <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.84rem; color:#cbd5e1; cursor:pointer;">
+                                <input type="checkbox" name="partes_ids[]" value="{{ $item['parte']->id }}" class="edit-mus-parte-cb">
+                                <span><strong>{{ $item['obra'] }}</strong> — {{ $item['parte']->instrumento }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+                <button type="button" class="btn-outline" onclick="closeModal('modal-editar-musico')">Cancelar</button>
+                <button type="submit" class="btn-gold">Guardar Cambios</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- Modales de Costos (Solo Admin) --}}
+@if($isAdmin)
+<div id="modal-nuevo-costo" class="modal-backdrop">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 style="color: #f6d28b; font-size: 1.08rem;"><i class="fa-solid fa-coins"></i> Agregar Costo de Producción</h3>
+            <button type="button" class="btn-icon" onclick="closeModal('modal-nuevo-costo')">&times;</button>
+        </div>
+        <form action="{{ route('admin.proyectos.costos.store', $proyecto) }}" method="POST">
+            @csrf
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <div class="form-group">
+                    <label class="form-label">Categoría *</label>
+                    <select name="categoria" class="form-control">
+                        @foreach($categoriasCostos as $key => $cat)
+                            <option value="{{ $key }}">{{ $cat['label'] }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Estado *</label>
+                    <select name="estado" class="form-control">
+                        <option value="presupuestado">Presupuestado</option>
+                        <option value="cubierto">Cubierto</option>
+                        <option value="pendiente">Pendiente</option>
+                        <option value="pagado">Pagado</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Concepto *</label>
+                <input type="text" name="concepto" class="form-control" required placeholder="Ej: Iluminación escénica y luces cálidas">
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <div class="form-group">
+                    <label class="form-label">Proveedor</label>
+                    <input type="text" name="proveedor" class="form-control" placeholder="Ej: Paul de Music Hall">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Monto (Gs) *</label>
+                    <input type="number" name="monto_gs" class="form-control" required min="0" step="1000" placeholder="2000000">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Contacto Proveedor</label>
+                <input type="text" name="contacto_proveedor" class="form-control" placeholder="Teléfono o email">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Notas</label>
+                <textarea name="notas" rows="2" class="form-control"></textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+                <button type="button" class="btn-outline" onclick="closeModal('modal-nuevo-costo')">Cancelar</button>
+                <button type="submit" class="btn-gold">Guardar Costo</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="modal-editar-costo" class="modal-backdrop">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 style="color: #f6d28b; font-size: 1.08rem;"><i class="fa-solid fa-pen"></i> Editar Costo de Producción</h3>
+            <button type="button" class="btn-icon" onclick="closeModal('modal-editar-costo')">&times;</button>
+        </div>
+        <form id="form-editar-costo" method="POST">
+            @csrf
+            @method('PUT')
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <div class="form-group">
+                    <label class="form-label">Categoría *</label>
+                    <select name="categoria" id="edit-costo-categoria" class="form-control">
+                        @foreach($categoriasCostos as $key => $cat)
+                            <option value="{{ $key }}">{{ $cat['label'] }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Estado *</label>
+                    <select name="estado" id="edit-costo-estado" class="form-control">
+                        <option value="presupuestado">Presupuestado</option>
+                        <option value="cubierto">Cubierto</option>
+                        <option value="pendiente">Pendiente</option>
+                        <option value="pagado">Pagado</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Concepto *</label>
+                <input type="text" name="concepto" id="edit-costo-concepto" class="form-control" required>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <div class="form-group">
+                    <label class="form-label">Proveedor</label>
+                    <input type="text" name="proveedor" id="edit-costo-proveedor" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Monto (Gs) *</label>
+                    <input type="number" name="monto_gs" id="edit-costo-monto" class="form-control" required min="0" step="1000">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Contacto Proveedor</label>
+                <input type="text" name="contacto_proveedor" id="edit-costo-contacto" class="form-control">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Notas</label>
+                <textarea name="notas" id="edit-costo-notas" rows="2" class="form-control"></textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+                <button type="button" class="btn-outline" onclick="closeModal('modal-editar-costo')">Cancelar</button>
+                <button type="submit" class="btn-gold">Actualizar Costo</button>
+            </div>
+        </form>
+    </div>
+</div>
+@endif
+@endsection
+
+@push('scripts')
+<script>
+    const proyectoId = {{ $proyecto->id }};
+
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tab));
+        const url = new URL(window.location);
+        url.searchParams.set('tab', tab);
+        window.history.replaceState({}, '', url);
+    }
+
+    function openModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('open');
+    }
+
+    function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('open');
+    }
+
+    // Close modal on backdrop click
+    document.querySelectorAll('.modal-backdrop').forEach(bg => {
+        bg.addEventListener('click', (e) => {
+            if (e.target === bg) bg.classList.remove('open');
+        });
+    });
+
+    function filterObras(tipo, btn) {
+        document.querySelectorAll('.filter-obra-btn').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        document.querySelectorAll('.obra-row').forEach(row => {
+            row.style.display = (tipo === 'all' || row.dataset.tipo === tipo) ? '' : 'none';
+        });
+    }
+
+    function openParteModal(obraId, titulo) {
+        document.getElementById('parte-obra-titulo').textContent = titulo;
+        document.getElementById('form-subir-parte').action = `/admin/proyectos/${proyectoId}/obras/${obraId}/partes`;
+        openModal('modal-subir-parte');
+    }
+
+    function openEditObraModal(obra) {
+        document.getElementById('form-editar-obra').action = `/admin/proyectos/${proyectoId}/obras/${obra.id}`;
+        document.getElementById('edit-obra-orden').value = obra.orden || 1;
+        document.getElementById('edit-obra-titulo').value = obra.titulo || '';
+        document.getElementById('edit-obra-tipo').value = obra.tipo || 'cantado';
+        document.getElementById('edit-obra-tonalidad').value = obra.tonalidad || '';
+        document.getElementById('edit-obra-notas').value = obra.notas || '';
+        openModal('modal-editar-obra');
+    }
+
+    function openEditMusicoModal(m) {
+        document.getElementById('form-editar-musico').action = `/admin/proyectos/${proyectoId}/musicos/${m.id}`;
+        document.getElementById('edit-mus-nombre').value = m.nombre || '';
+        document.getElementById('edit-mus-instrumento').value = m.instrumento || '';
+        document.getElementById('edit-mus-parte').value = m.parte_asignada || '';
+        document.getElementById('edit-mus-telefono').value = m.telefono || '';
+        document.getElementById('edit-mus-email').value = m.email || '';
+        document.getElementById('edit-mus-confirmacion').value = m.estado_confirmacion || 'confirmado';
+
+        const hon = document.getElementById('edit-mus-honorario');
+        if (hon) hon.value = m.honorario_gs || 0;
+        const pago = document.getElementById('edit-mus-pago');
+        if (pago) pago.value = m.estado_pago || 'pendiente';
+
+        const selected = new Set((m.partes_ids || []).map(Number));
+        document.querySelectorAll('.edit-mus-parte-cb').forEach(cb => {
+            cb.checked = selected.has(Number(cb.value));
+        });
+
+        openModal('modal-editar-musico');
+    }
+
+    function openEditCostoModal(c) {
+        document.getElementById('form-editar-costo').action = `/admin/proyectos/${proyectoId}/costos/${c.id}`;
+        document.getElementById('edit-costo-categoria').value = c.categoria || 'sonido';
+        document.getElementById('edit-costo-estado').value = c.estado || 'presupuestado';
+        document.getElementById('edit-costo-concepto').value = c.concepto || '';
+        document.getElementById('edit-costo-proveedor').value = c.proveedor || '';
+        document.getElementById('edit-costo-monto').value = c.monto_gs || 0;
+        document.getElementById('edit-costo-contacto').value = c.contacto_proveedor || '';
+        document.getElementById('edit-costo-notas').value = c.notas || '';
+        openModal('modal-editar-costo');
+    }
+
+    function copyMagicLink(url, nombre) {
+        navigator.clipboard.writeText(url).then(() => {
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: `Enlace mágico de ${nombre} copiado`,
+                showConfirmButton: false,
+                timer: 3000,
+                background: '#0d1118',
+                color: '#f8fafc',
+                iconColor: '#34d399',
+                customClass: { popup: 'curupayty-swal-popup' }
+            });
+        });
+    }
+</script>
+@endpush
