@@ -98,6 +98,7 @@ Route::prefix('admin')->middleware('auth')->name('admin.')->group(function () {
     Route::post('/proyectos/{proyecto}/tecnica', [ProyectoTecnicaController::class, 'store'])->name('proyectos.tecnica.store');
     Route::put('/proyectos/{proyecto}/tecnica/{item}', [ProyectoTecnicaController::class, 'update'])->name('proyectos.tecnica.update');
     Route::post('/proyectos/{proyecto}/tecnica/{item}/toggle-microfono', [ProyectoTecnicaController::class, 'toggleMicrofono'])->name('proyectos.tecnica.toggle_microfono');
+    Route::post('/proyectos/{proyecto}/tecnica/{item}/toggle-atril', [ProyectoTecnicaController::class, 'toggleAtril'])->name('proyectos.tecnica.toggle_atril');
     Route::post('/proyectos/{proyecto}/tecnica/importar-musicos', [ProyectoTecnicaController::class, 'importarDesdeMusicos'])->name('proyectos.tecnica.importar_musicos');
     Route::post('/proyectos/{proyecto}/tecnica/regenerar-token', [ProyectoTecnicaController::class, 'regenerarToken'])->name('proyectos.tecnica.regenerar_token');
     Route::delete('/proyectos/{proyecto}/tecnica/{item}', [ProyectoTecnicaController::class, 'destroy'])->name('proyectos.tecnica.destroy');

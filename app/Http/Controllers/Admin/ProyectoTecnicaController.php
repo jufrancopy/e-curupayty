@@ -37,6 +37,7 @@ class ProyectoTecnicaController extends Controller
             'requiere_di' => $request->boolean('requiere_di'),
             'requiere_retorno' => $request->boolean('requiere_retorno'),
             'requiere_atril' => $request->boolean('requiere_atril'),
+            'lleva_atril_propio' => $request->boolean('lleva_atril_propio'),
             'requiere_silla' => $request->boolean('requiere_silla'),
             'ubicacion_escenario' => $validated['ubicacion_escenario'] ?? null,
             'notas' => $validated['notas'] ?? null,
@@ -71,6 +72,7 @@ class ProyectoTecnicaController extends Controller
             'requiere_di' => $request->boolean('requiere_di'),
             'requiere_retorno' => $request->boolean('requiere_retorno'),
             'requiere_atril' => $request->boolean('requiere_atril'),
+            'lleva_atril_propio' => $request->boolean('lleva_atril_propio'),
             'requiere_silla' => $request->boolean('requiere_silla'),
             'ubicacion_escenario' => $validated['ubicacion_escenario'] ?? null,
             'notas' => $validated['notas'] ?? null,
@@ -90,6 +92,21 @@ class ProyectoTecnicaController extends Controller
         return redirect()
             ->route('admin.proyectos.show', ['proyecto' => $proyecto, 'tab' => 'escenario'])
             ->with('success', $item->instrumento . ': ' . ($item->requiere_microfono ? 'Microfoneado (Sí)' : 'Sin micrófono (No)'));
+    }
+
+    public function toggleAtril(Proyecto $proyecto, ProyectoTecnicaItem $item)
+    {
+        abort_if($item->proyecto_id !== $proyecto->id, 404);
+
+        $nuevo = !$item->lleva_atril_propio;
+        $item->update([
+            'lleva_atril_propio' => $nuevo,
+            'requiere_atril' => !$nuevo,
+        ]);
+
+        return redirect()
+            ->route('admin.proyectos.show', ['proyecto' => $proyecto, 'tab' => 'escenario'])
+            ->with('success', ($item->musico_nombre ?: $item->instrumento) . ': ' . ($nuevo ? '☑ Lleva su propio atril' : '☐ Falta atril'));
     }
 
     public function importarDesdeMusicos(Proyecto $proyecto)

@@ -743,7 +743,8 @@
         $tMics = $tItems->where('requiere_microfono', true)->sum('cantidad');
         $tDis = $tItems->where('requiere_di', true)->sum('cantidad');
         $tRetornos = $tItems->where('requiere_retorno', true)->sum('cantidad');
-        $tAtriles = $tItems->where('requiere_atril', true)->sum('cantidad');
+        $tAtrilesPropios = $tItems->where('lleva_atril_propio', true)->sum('cantidad');
+        $tAtrilesFaltan = $tItems->where('lleva_atril_propio', false)->sum('cantidad');
         $tSillas = $tItems->where('requiere_silla', true)->sum('cantidad');
     @endphp
 
@@ -784,8 +785,11 @@
                 <div class="kpi-val">{{ $tRetornos }}</div>
             </div>
             <div class="kpi-card">
-                <div class="kpi-lbl">🎼 Atriles</div>
-                <div class="kpi-val">{{ $tAtriles }}</div>
+                <div class="kpi-lbl">🎼 Atriles Propios</div>
+                <div class="kpi-val" style="color: #4ade80;">
+                    {{ $tAtrilesPropios }}
+                    <span style="font-size: 0.76rem; color: #fbbf24; font-weight: 600;">· Faltan {{ $tAtrilesFaltan }}</span>
+                </div>
             </div>
             <div class="kpi-card">
                 <div class="kpi-lbl">🪑 Sillas</div>
@@ -825,6 +829,7 @@
                         <th>Instrumento / Músico</th>
                         <th>Microfoneado</th>
                         <th>Respuesta Técnico</th>
+                        <th>Atril</th>
                         <th>Tipo Micrófono / Línea</th>
                         <th>Requerimientos</th>
                         <th>Ubicación / Notas</th>
@@ -866,6 +871,15 @@
                                 @if($t->tecnico_nota)
                                     <div style="font-size: 0.75rem; color: #cbd5e1; margin-top: 0.25rem;">“{{ $t->tecnico_nota }}”</div>
                                 @endif
+                            </td>
+                            <td>
+                                <form action="{{ route('admin.proyectos.tecnica.toggle_atril', [$proyecto, $t]) }}" method="POST" style="display:inline;">
+                                    @csrf
+                                    <button type="submit" class="pill {{ $t->lleva_atril_propio ? 'pill-ok' : 'pill-warn' }}" style="cursor:pointer;" title="Clic para marcar si el músico lleva su propio atril">
+                                        <i class="fa-solid {{ $t->lleva_atril_propio ? 'fa-square-check' : 'fa-regular fa-square' }}"></i>
+                                        {{ $t->lleva_atril_propio ? 'Lleva atril' : 'Falta atril' }}
+                                    </button>
+                                </form>
                             </td>
                             <td style="font-size: 0.85rem; color: #e2e8f0;">
                                 {{ $t->tipo_microfono ?: '—' }}
