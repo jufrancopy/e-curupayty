@@ -325,6 +325,8 @@ class NavidadIpsSeeder extends Seeder
             // Flauta (2)
             ['nombre' => 'Iñigo Herrera', 'instrumento' => 'Flauta', 'parte_asignada' => 'Flauta I', 'honorario_gs' => 150000],
             ['nombre' => 'Paola Herrera', 'instrumento' => 'Flauta', 'parte_asignada' => 'Flauta II', 'honorario_gs' => 150000],
+            // Piano (1)
+            ['nombre' => 'Hedilberto', 'instrumento' => 'Piano', 'parte_asignada' => 'Piano', 'honorario_gs' => 300000],
             // Voz (1)
             ['nombre' => 'José Belotto', 'instrumento' => 'Voz', 'parte_asignada' => 'Voz', 'honorario_gs' => 200000],
         ];
