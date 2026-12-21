@@ -21,6 +21,7 @@ class Proyecto extends Model
         'lugar',
         'direccion',
         'flyer_path',
+        'tech_token',
         'estado',
         'descripcion',
         'hora_prueba_sonido',
@@ -53,6 +54,9 @@ class Proyecto extends Model
                 }
                 $proyecto->slug = $slug;
             }
+            if (empty($proyecto->tech_token)) {
+                $proyecto->tech_token = Str::random(40);
+            }
         });
     }
 
@@ -74,6 +78,48 @@ class Proyecto extends Model
     public function costos(): HasMany
     {
         return $this->hasMany(ProyectoCosto::class)->orderBy('categoria')->orderBy('id');
+    }
+
+    public function tecnicaItems(): HasMany
+    {
+        return $this->hasMany(ProyectoTecnicaItem::class)->orderBy('canal')->orderBy('id');
+    }
+
+    public function getTechMagicUrlAttribute(): string
+    {
+        if (empty($this->tech_token)) {
+            $this->forceFill(['tech_token' => Str::random(40)])->save();
+        }
+
+        return route('tecnico.portal', ['token' => $this->tech_token]);
+    }
+
+    public function getTechWhatsappUrlAttribute(): string
+    {
+        $fecha = $this->fecha_formateada;
+        $hora = $this->hora ? " · {$this->hora}" : '';
+        $prueba = $this->hora_prueba_sonido ? "\n🎛️ Prueba de sonido: {$this->hora_prueba_sonido}" : '';
+        $mics = $this->tecnicaItems->where('requiere_microfono', true)->sum('cantidad');
+        $dis = $this->tecnicaItems->where('requiere_di', true)->sum('cantidad');
+
+        $mensaje = "Hola" . ($this->contacto_tecnico ? " {$this->contacto_tecnico}" : " equipo técnico") . " 🎛️🎙️\n\n"
+            . "Te comparto la *Planilla Técnica y de Microfonía (Input List)* para el proyecto *{$this->nombre}*.\n"
+            . "📅 {$fecha}{$hora}{$prueba}\n"
+            . "🎙️ Instrumentos microfoneados: *{$mics}* · Cajas DI: *{$dis}*\n\n"
+            . "Podés ver el detalle canal por canal, ubicación en escenario, requerimientos y orden del repertorio aquí:\n"
+            . "{$this->tech_magic_url}";
+
+        $encoded = rawurlencode($mensaje);
+        $digits = preg_replace('/\D+/', '', (string) $this->telefono_tecnico);
+
+        if ($digits !== '') {
+            if (str_starts_with($digits, '0')) {
+                $digits = '595' . substr($digits, 1);
+            }
+            return "https://wa.me/{$digits}?text={$encoded}";
+        }
+
+        return "https://api.whatsapp.com/send?text={$encoded}";
     }
 
     public function getTotalMusicosGsAttribute(): int

@@ -357,6 +357,10 @@
         <i class="fa-solid fa-users"></i> Músicos y Enlaces Mágicos
         <span class="badge-count" style="background: rgba(255,255,255,0.12); color: #fff;">{{ $proyecto->musicos->count() }}</span>
     </button>
+    <button type="button" class="tab-btn {{ $activeTab === 'escenario' ? 'active' : '' }}" data-tab="escenario" onclick="switchTab('escenario')">
+        <i class="fa-solid fa-microphone-lines"></i> Planilla Técnica / Sonido
+        <span class="badge-count" style="background: rgba(34,197,94,0.2); color: #4ade80;">{{ $proyecto->tecnicaItems->where('requiere_microfono', true)->sum('cantidad') }} mic</span>
+    </button>
     <button type="button" class="tab-btn {{ $activeTab === 'tecnico' ? 'active' : '' }}" data-tab="tecnico" onclick="switchTab('tecnico')">
         <i class="fa-solid fa-sliders"></i> Detalles Técnicos y Flyer
     </button>
@@ -725,6 +729,185 @@
                         </tr>
                     </tfoot>
                 @endif
+            </table>
+        </div>
+    </div>
+</div>
+
+{{-- ===================================================================== --}}
+{{-- TAB 2B: PLANILLA TÉCNICA / ORGANIZADOR DE MICROFONÍA (INPUT LIST)     --}}
+{{-- ===================================================================== --}}
+<div id="tab-escenario" class="tab-panel {{ $activeTab === 'escenario' ? 'active' : '' }}">
+    @php
+        $tItems = $proyecto->tecnicaItems;
+        $tMics = $tItems->where('requiere_microfono', true)->sum('cantidad');
+        $tDis = $tItems->where('requiere_di', true)->sum('cantidad');
+        $tRetornos = $tItems->where('requiere_retorno', true)->sum('cantidad');
+        $tAtriles = $tItems->where('requiere_atril', true)->sum('cantidad');
+        $tSillas = $tItems->where('requiere_silla', true)->sum('cantidad');
+    @endphp
+
+    <div class="card" style="background: linear-gradient(135deg, rgba(34,197,94,0.06), rgba(16,21,31,0.96)); border-color: rgba(34,197,94,0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <h3 style="font-size: 1.08rem; color: #4ade80; margin-bottom: 0.25rem;">
+                    <i class="fa-solid fa-tower-broadcast"></i> Compartir Planilla con Equipo Técnico
+                </h3>
+                <p style="font-size: 0.84rem; color: var(--text-secondary);">
+                    Enlace mágico exclusivo para <strong>{{ $proyecto->contacto_tecnico ?: 'el equipo de sonido' }}</strong> con la lista de instrumentos, microfonía, cajas DI, retornos y rider (sin precios ni partituras).
+                </p>
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <a href="{{ $proyecto->tech_whatsapp_url }}" target="_blank" class="btn-wa" style="padding: 0.55rem 1rem; font-size: 0.86rem;">
+                    <i class="fa-brands fa-whatsapp"></i> Enviar por WhatsApp al Técnico
+                </a>
+                <button type="button" class="btn-icon" onclick="copyMagicLink(@js($proyecto->tech_magic_url), 'Planilla Técnica')">
+                    <i class="fa-regular fa-copy"></i> Copiar Enlace
+                </button>
+                <a href="{{ $proyecto->tech_magic_url }}" target="_blank" class="btn-icon" title="Abrir vista del equipo técnico">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Ver Vista Técnica
+                </a>
+            </div>
+        </div>
+
+        <div class="kpi-row" style="margin-top: 1rem;">
+            <div class="kpi-card">
+                <div class="kpi-lbl">🎙️ Microfoneados</div>
+                <div class="kpi-val" style="color: #4ade80;">{{ $tMics }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-lbl">🔌 Cajas DI</div>
+                <div class="kpi-val" style="color: #93c5fd;">{{ $tDis }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-lbl">🔊 Retornos</div>
+                <div class="kpi-val">{{ $tRetornos }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-lbl">🎼 Atriles</div>
+                <div class="kpi-val">{{ $tAtriles }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-lbl">🪑 Sillas</div>
+                <div class="kpi-val">{{ $tSillas }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.25rem;">
+            <div>
+                <h3 style="font-size: 1.1rem; color: #f6d28b; margin-bottom: 0.2rem;">
+                    🎙️ Organizador de Instrumentos y Microfonía (Input List)
+                </h3>
+                <p style="font-size: 0.84rem; color: var(--text-secondary);">
+                    Indicá qué instrumento va microfoneado, tipo de micrófono, si requiere Caja DI, retorno, atril, silla y su ubicación en el escenario.
+                </p>
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <form action="{{ route('admin.proyectos.tecnica.importar_musicos', $proyecto) }}" method="POST" style="display:inline;">
+                    @csrf
+                    <button type="submit" class="btn-outline btn-sm" title="Agregar automáticamente músicos que aún no estén en la planilla">
+                        <i class="fa-solid fa-arrows-rotate"></i> Sincronizar Músicos
+                    </button>
+                </form>
+                <button type="button" class="btn-gold btn-sm" onclick="openModal('modal-nuevo-tecnica')">
+                    <i class="fa-solid fa-plus"></i> Agregar Canal / Instrumento
+                </button>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 55px;">Ch</th>
+                        <th>Instrumento / Músico</th>
+                        <th>Microfoneado</th>
+                        <th>Tipo Micrófono / Línea</th>
+                        <th>Requerimientos</th>
+                        <th>Ubicación / Notas</th>
+                        <th style="text-align: right;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($tItems as $t)
+                        <tr>
+                            <td style="font-weight: 800; color: var(--accent-gold);">#{{ $t->canal }}</td>
+                            <td>
+                                <div style="font-weight: 700; color: #fff;">
+                                    {{ $t->instrumento }}
+                                    @if($t->cantidad > 1)
+                                        <span class="pill pill-muted" style="margin-left:4px;">×{{ $t->cantidad }}</span>
+                                    @endif
+                                </div>
+                                @if($t->musico_nombre)
+                                    <div style="font-size: 0.78rem; color: var(--text-secondary);">{{ $t->musico_nombre }}</div>
+                                @endif
+                            </td>
+                            <td>
+                                <form action="{{ route('admin.proyectos.tecnica.toggle_microfono', [$proyecto, $t]) }}" method="POST" style="display:inline;">
+                                    @csrf
+                                    <button type="submit" class="pill {{ $t->requiere_microfono ? 'pill-ok' : 'pill-muted' }}" style="cursor:pointer;" title="Clic para alternar Sí / No">
+                                        <i class="fa-solid {{ $t->requiere_microfono ? 'fa-microphone' : 'fa-microphone-slash' }}"></i>
+                                        {{ $t->requiere_microfono ? 'SÍ Microfoneado' : 'NO (Acústico / DI)' }}
+                                    </button>
+                                </form>
+                            </td>
+                            <td style="font-size: 0.85rem; color: #e2e8f0;">
+                                {{ $t->tipo_microfono ?: '—' }}
+                            </td>
+                            <td>
+                                <div style="display: flex; gap: 0.3rem; flex-wrap: wrap;">
+                                    @if($t->requiere_di)<span class="pill pill-instrumental" style="font-size:0.7rem;">DI</span>@endif
+                                    @if($t->requiere_retorno)<span class="pill pill-lock" style="font-size:0.7rem;">Retorno</span>@endif
+                                    @if($t->requiere_atril)<span class="pill pill-muted" style="font-size:0.7rem;">Atril</span>@endif
+                                    @if($t->requiere_silla)<span class="pill pill-muted" style="font-size:0.7rem;">Silla</span>@endif
+                                </div>
+                            </td>
+                            <td style="font-size: 0.82rem;">
+                                @if($t->ubicacion_escenario)
+                                    <div style="color: #f6d28b; font-weight: 600;"><i class="fa-solid fa-location-crosshairs" style="font-size:0.72rem;"></i> {{ $t->ubicacion_escenario }}</div>
+                                @endif
+                                @if($t->notas)
+                                    <div style="color: var(--text-secondary); margin-top: 0.15rem;">{{ $t->notas }}</div>
+                                @endif
+                            </td>
+                            <td style="text-align: right; white-space: nowrap;">
+                                <button type="button" class="btn-icon" onclick="openEditTecnicaModal(@js([
+                                    'id' => $t->id,
+                                    'canal' => $t->canal,
+                                    'instrumento' => $t->instrumento,
+                                    'musico_nombre' => $t->musico_nombre,
+                                    'cantidad' => $t->cantidad,
+                                    'requiere_microfono' => $t->requiere_microfono,
+                                    'tipo_microfono' => $t->tipo_microfono,
+                                    'requiere_di' => $t->requiere_di,
+                                    'requiere_retorno' => $t->requiere_retorno,
+                                    'requiere_atril' => $t->requiere_atril,
+                                    'requiere_silla' => $t->requiere_silla,
+                                    'ubicacion_escenario' => $t->ubicacion_escenario,
+                                    'notas' => $t->notas,
+                                ]))" title="Editar canal">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <form action="{{ route('admin.proyectos.tecnica.destroy', [$proyecto, $t]) }}" method="POST" style="display:inline;" data-confirm="¿Quitar <strong>{{ $t->instrumento }}</strong> de la planilla técnica?" data-danger="true">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn-icon danger" title="Eliminar">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                                Aún no hay canales cargados. Hacé clic en <strong>Sincronizar Músicos</strong> o <strong>Agregar Canal</strong>.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
             </table>
         </div>
     </div>
@@ -1171,7 +1354,7 @@
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; background: rgba(229,169,60,0.06); padding: 0.85rem; border-radius: 8px; border: 1px solid rgba(229,169,60,0.25); margin-bottom: 1rem;">
                     <div class="form-group" style="margin-bottom:0;">
                         <label class="form-label"><i class="fa-solid fa-lock"></i> Honorario (Gs)</label>
-                        <input type="number" name="honorario_gs" class="form-control" value="150000" min="0" step="1000">
+                        <input type="text" inputmode="numeric" name="honorario_gs" class="form-control" value="150000" placeholder="Ej: 150000">
                     </div>
                     <div class="form-group" style="margin-bottom:0;">
                         <label class="form-label">Estado de Pago</label>
@@ -1238,7 +1421,7 @@
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; background: rgba(229,169,60,0.06); padding: 0.85rem; border-radius: 8px; border: 1px solid rgba(229,169,60,0.25); margin-bottom: 1rem;">
                     <div class="form-group" style="margin-bottom:0;">
                         <label class="form-label"><i class="fa-solid fa-lock"></i> Honorario (Gs)</label>
-                        <input type="number" name="honorario_gs" id="edit-mus-honorario" class="form-control" min="0" step="1000">
+                        <input type="text" inputmode="numeric" name="honorario_gs" id="edit-mus-honorario" class="form-control" placeholder="Ej: 150000">
                     </div>
                     <div class="form-group" style="margin-bottom:0;">
                         <label class="form-label">Estado de Pago</label>
@@ -1271,6 +1454,138 @@
             <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
                 <button type="button" class="btn-outline" onclick="closeModal('modal-editar-musico')">Cancelar</button>
                 <button type="submit" class="btn-gold">Guardar Cambios</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- Modales de Planilla Técnica / Microfonía --}}
+<div id="modal-nuevo-tecnica" class="modal-backdrop">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 style="color: #f6d28b; font-size: 1.08rem;"><i class="fa-solid fa-microphone-lines"></i> Agregar Canal / Instrumento</h3>
+            <button type="button" class="btn-icon" onclick="closeModal('modal-nuevo-tecnica')">&times;</button>
+        </div>
+        <form action="{{ route('admin.proyectos.tecnica.store', $proyecto) }}" method="POST">
+            @csrf
+            <div style="display: grid; grid-template-columns: 80px 1fr 90px; gap: 0.75rem;">
+                <div class="form-group">
+                    <label class="form-label">Canal #</label>
+                    <input type="number" name="canal" class="form-control" value="{{ ($proyecto->tecnicaItems->max('canal') ?? 0) + 1 }}" min="1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Instrumento *</label>
+                    <input type="text" name="instrumento" list="instrumentos-sugeridos" class="form-control" required placeholder="Ej: Violín I, Piano, Voz">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Cant.</label>
+                    <input type="number" name="cantidad" class="form-control" value="1" min="1">
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <div class="form-group">
+                    <label class="form-label">Músico (opcional)</label>
+                    <input type="text" name="musico_nombre" class="form-control" placeholder="Ej: Maura Mármol">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Ubicación en Escenario</label>
+                    <input type="text" name="ubicacion_escenario" class="form-control" placeholder="Ej: Izquierda frente, Centro">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Tipo de Micrófono / Conexión</label>
+                <input type="text" name="tipo_microfono" class="form-control" placeholder="Ej: Condensador lápiz Samson, Dinámico Shure, Caja DI Estéreo">
+            </div>
+            <div style="display: flex; gap: 1rem; flex-wrap: wrap; background: rgba(255,255,255,0.03); padding: 0.8rem; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 1rem;">
+                <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem; cursor:pointer;">
+                    <input type="checkbox" name="requiere_microfono" value="1" checked> 🎙️ Microfoneado
+                </label>
+                <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem; cursor:pointer;">
+                    <input type="checkbox" name="requiere_di" value="1"> 🔌 Caja DI
+                </label>
+                <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem; cursor:pointer;">
+                    <input type="checkbox" name="requiere_retorno" value="1" checked> 🔊 Retorno
+                </label>
+                <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem; cursor:pointer;">
+                    <input type="checkbox" name="requiere_atril" value="1" checked> 🎼 Atril
+                </label>
+                <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem; cursor:pointer;">
+                    <input type="checkbox" name="requiere_silla" value="1" checked> 🪑 Silla
+                </label>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Notas Técnicas</label>
+                <input type="text" name="notas" class="form-control" placeholder="Ej: Phantom 48V, pedestal bajo, toma corriente">
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+                <button type="button" class="btn-outline" onclick="closeModal('modal-nuevo-tecnica')">Cancelar</button>
+                <button type="submit" class="btn-gold">Guardar Canal</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="modal-editar-tecnica" class="modal-backdrop">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 style="color: #f6d28b; font-size: 1.08rem;"><i class="fa-solid fa-pen"></i> Editar Canal Técnico</h3>
+            <button type="button" class="btn-icon" onclick="closeModal('modal-editar-tecnica')">&times;</button>
+        </div>
+        <form id="form-editar-tecnica" method="POST">
+            @csrf
+            @method('PUT')
+            <div style="display: grid; grid-template-columns: 80px 1fr 90px; gap: 0.75rem;">
+                <div class="form-group">
+                    <label class="form-label">Canal #</label>
+                    <input type="number" name="canal" id="edit-tec-canal" class="form-control" min="1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Instrumento *</label>
+                    <input type="text" name="instrumento" id="edit-tec-instrumento" list="instrumentos-sugeridos" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Cant.</label>
+                    <input type="number" name="cantidad" id="edit-tec-cantidad" class="form-control" min="1">
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <div class="form-group">
+                    <label class="form-label">Músico</label>
+                    <input type="text" name="musico_nombre" id="edit-tec-musico" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Ubicación en Escenario</label>
+                    <input type="text" name="ubicacion_escenario" id="edit-tec-ubicacion" class="form-control">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Tipo de Micrófono / Conexión</label>
+                <input type="text" name="tipo_microfono" id="edit-tec-mic-tipo" class="form-control">
+            </div>
+            <div style="display: flex; gap: 1rem; flex-wrap: wrap; background: rgba(255,255,255,0.03); padding: 0.8rem; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 1rem;">
+                <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem; cursor:pointer;">
+                    <input type="checkbox" name="requiere_microfono" id="edit-tec-mic" value="1"> 🎙️ Microfoneado
+                </label>
+                <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem; cursor:pointer;">
+                    <input type="checkbox" name="requiere_di" id="edit-tec-di" value="1"> 🔌 Caja DI
+                </label>
+                <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem; cursor:pointer;">
+                    <input type="checkbox" name="requiere_retorno" id="edit-tec-retorno" value="1"> 🔊 Retorno
+                </label>
+                <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem; cursor:pointer;">
+                    <input type="checkbox" name="requiere_atril" id="edit-tec-atril" value="1"> 🎼 Atril
+                </label>
+                <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem; cursor:pointer;">
+                    <input type="checkbox" name="requiere_silla" id="edit-tec-silla" value="1"> 🪑 Silla
+                </label>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Notas Técnicas</label>
+                <input type="text" name="notas" id="edit-tec-notas" class="form-control">
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+                <button type="button" class="btn-outline" onclick="closeModal('modal-editar-tecnica')">Cancelar</button>
+                <button type="submit" class="btn-gold">Actualizar Canal</button>
             </div>
         </form>
     </div>
@@ -1480,6 +1795,23 @@
         });
 
         openModal('modal-editar-musico');
+    }
+
+    function openEditTecnicaModal(t) {
+        document.getElementById('form-editar-tecnica').action = `/admin/proyectos/${proyectoId}/tecnica/${t.id}`;
+        document.getElementById('edit-tec-canal').value = t.canal || 1;
+        document.getElementById('edit-tec-instrumento').value = t.instrumento || '';
+        document.getElementById('edit-tec-cantidad').value = t.cantidad || 1;
+        document.getElementById('edit-tec-musico').value = t.musico_nombre || '';
+        document.getElementById('edit-tec-ubicacion').value = t.ubicacion_escenario || '';
+        document.getElementById('edit-tec-mic-tipo').value = t.tipo_microfono || '';
+        document.getElementById('edit-tec-mic').checked = !!t.requiere_microfono;
+        document.getElementById('edit-tec-di').checked = !!t.requiere_di;
+        document.getElementById('edit-tec-retorno').checked = !!t.requiere_retorno;
+        document.getElementById('edit-tec-atril').checked = !!t.requiere_atril;
+        document.getElementById('edit-tec-silla').checked = !!t.requiere_silla;
+        document.getElementById('edit-tec-notas').value = t.notas || '';
+        openModal('modal-editar-tecnica');
     }
 
     function openEditCostoModal(c) {

@@ -9,10 +9,12 @@ use App\Http\Controllers\Admin\ProyectoCostosController;
 use App\Http\Controllers\Admin\ProyectoMusicosController;
 use App\Http\Controllers\Admin\ProyectoObrasController;
 use App\Http\Controllers\Admin\ProyectosController;
+use App\Http\Controllers\Admin\ProyectoTecnicaController;
 use App\Http\Controllers\Admin\RolesController;
 use App\Http\Controllers\CatalogoPublicoController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\MusicoPortalController;
+use App\Http\Controllers\TecnicoPortalController;
 use Illuminate\Support\Facades\Route;
 
 // 1. Rutas Públicas (Landing, Video, Firma Táctil)
@@ -92,6 +94,14 @@ Route::prefix('admin')->middleware('auth')->name('admin.')->group(function () {
     Route::post('/proyectos/{proyecto}/musicos/{musico}/toggle-pago', [ProyectoMusicosController::class, 'togglePago'])->name('proyectos.musicos.toggle_pago');
     Route::delete('/proyectos/{proyecto}/musicos/{musico}', [ProyectoMusicosController::class, 'destroy'])->name('proyectos.musicos.destroy');
 
+    // Planilla Técnica / Organizador de Microfonía (Input List)
+    Route::post('/proyectos/{proyecto}/tecnica', [ProyectoTecnicaController::class, 'store'])->name('proyectos.tecnica.store');
+    Route::put('/proyectos/{proyecto}/tecnica/{item}', [ProyectoTecnicaController::class, 'update'])->name('proyectos.tecnica.update');
+    Route::post('/proyectos/{proyecto}/tecnica/{item}/toggle-microfono', [ProyectoTecnicaController::class, 'toggleMicrofono'])->name('proyectos.tecnica.toggle_microfono');
+    Route::post('/proyectos/{proyecto}/tecnica/importar-musicos', [ProyectoTecnicaController::class, 'importarDesdeMusicos'])->name('proyectos.tecnica.importar_musicos');
+    Route::post('/proyectos/{proyecto}/tecnica/regenerar-token', [ProyectoTecnicaController::class, 'regenerarToken'])->name('proyectos.tecnica.regenerar_token');
+    Route::delete('/proyectos/{proyecto}/tecnica/{item}', [ProyectoTecnicaController::class, 'destroy'])->name('proyectos.tecnica.destroy');
+
     // Otros Costos de Producción (Solo Admin)
     Route::post('/proyectos/{proyecto}/costos', [ProyectoCostosController::class, 'store'])->name('proyectos.costos.store');
     Route::put('/proyectos/{proyecto}/costos/{costo}', [ProyectoCostosController::class, 'update'])->name('proyectos.costos.update');
@@ -105,3 +115,6 @@ Route::prefix('admin')->middleware('auth')->name('admin.')->group(function () {
 Route::get('/acceso-musico/{token}', [MusicoPortalController::class, 'show'])->name('musico.portal');
 Route::get('/acceso-musico/{token}/obra/{obra}/audio', [MusicoPortalController::class, 'audio'])->name('musico.audio');
 Route::get('/acceso-musico/{token}/obra/{obra}/parte', [MusicoPortalController::class, 'parte'])->name('musico.parte');
+
+// 6. Portal Mágico para Equipo Técnico / Sonido (Input List y Stage Plot vía WhatsApp, sin pagos ni partituras)
+Route::get('/acceso-tecnico/{token}', [TecnicoPortalController::class, 'show'])->name('tecnico.portal');

@@ -193,4 +193,55 @@ class ProyectosModuleTest extends TestCase
         $this->get(route('musico.portal', ['token' => $musico->magic_token]))
             ->assertForbidden();
     }
+
+    public function test_admin_can_update_honorario_with_dots_and_share_technical_planilla(): void
+    {
+        $admin = $this->createUserWithRole('admin');
+        [$proyecto, , $musico] = $this->createSampleProject();
+
+        // Update honorario with formatted dots (e.g. "250.000")
+        $this->actingAs($admin)
+            ->put(route('admin.proyectos.musicos.update', [$proyecto, $musico]), [
+                'nombre' => $musico->nombre,
+                'instrumento' => $musico->instrumento,
+                'parte_asignada' => $musico->parte_asignada,
+                'estado_confirmacion' => 'confirmado',
+                'honorario_gs' => '250.000',
+                'estado_pago' => 'pagado',
+            ])
+            ->assertRedirect();
+
+        $musico->refresh();
+        $this->assertEquals(250000, $musico->honorario_gs);
+        $this->assertEquals('pagado', $musico->estado_pago);
+
+        // Add technical channel and toggle microphone
+        $this->actingAs($admin)
+            ->post(route('admin.proyectos.tecnica.store', $proyecto), [
+                'canal' => 1,
+                'instrumento' => 'Violín I',
+                'musico_nombre' => 'Maura Mármol',
+                'cantidad' => 1,
+                'requiere_microfono' => 1,
+                'tipo_microfono' => 'Condensador lápiz Samson',
+                'requiere_retorno' => 1,
+                'requiere_atril' => 1,
+                'requiere_silla' => 1,
+            ])
+            ->assertRedirect();
+
+        $proyecto->refresh();
+        $this->assertCount(1, $proyecto->tecnicaItems);
+
+        // Public Technical Portal renders Input List without payments or Full Score
+        $this->get(route('tecnico.portal', ['token' => $proyecto->tech_token]))
+            ->assertOk()
+            ->assertSee('Planilla Técnica')
+            ->assertSee('Violín I')
+            ->assertSee('Condensador lápiz Samson')
+            ->assertSee('MICROFONEADO')
+            ->assertDontSee('250.000')
+            ->assertDontSee('2.000.000')
+            ->assertDontSee('Full Score');
+    }
 }

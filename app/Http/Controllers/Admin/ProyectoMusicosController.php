@@ -14,6 +14,11 @@ class ProyectoMusicosController extends Controller
     {
         $isAdmin = $request->user()->isAdmin();
 
+        if ($isAdmin && $request->has('honorario_gs')) {
+            $cleanHonorario = preg_replace('/\D+/', '', (string) $request->input('honorario_gs'));
+            $request->merge(['honorario_gs' => $cleanHonorario === '' ? 0 : (int) $cleanHonorario]);
+        }
+
         $rules = [
             'nombre' => 'required|string|max:140',
             'instrumento' => 'required|string|max:80',
@@ -66,6 +71,11 @@ class ProyectoMusicosController extends Controller
         abort_if($musico->proyecto_id !== $proyecto->id, 404);
 
         $isAdmin = $request->user()->isAdmin();
+
+        if ($isAdmin && $request->has('honorario_gs')) {
+            $cleanHonorario = preg_replace('/\D+/', '', (string) $request->input('honorario_gs'));
+            $request->merge(['honorario_gs' => $cleanHonorario === '' ? 0 : (int) $cleanHonorario]);
+        }
 
         $rules = [
             'nombre' => 'required|string|max:140',

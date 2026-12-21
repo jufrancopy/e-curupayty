@@ -67,6 +67,7 @@ class ProyectosController extends Controller
             'obras.partes',
             'musicos.partesAsignadas',
             'costos',
+            'tecnicaItems',
         ]);
 
         $user = $request->user();

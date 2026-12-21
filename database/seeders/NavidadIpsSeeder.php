@@ -341,7 +341,8 @@ class NavidadIpsSeeder extends Seeder
         ];
 
         foreach ($musicos as $m) {
-            ProyectoMusico::updateOrCreate(
+            // firstOrCreate: NUNCA sobrescribir honorarios, estado de pago o teléfono editados manualmente
+            $musico = ProyectoMusico::firstOrCreate(
                 [
                     'proyecto_id' => $proyecto->id,
                     'nombre' => $m['nombre'],
@@ -355,10 +356,15 @@ class NavidadIpsSeeder extends Seeder
                     'magic_link_activo' => true,
                 ]
             );
+
+            // Solo actualizar parte_asignada si aún tenía el valor genérico anterior ("Violín" / "Flauta")
+            if (in_array($musico->parte_asignada, ['Violín', 'Flauta', '', null], true) && $m['parte_asignada'] !== $musico->parte_asignada) {
+                $musico->update(['parte_asignada' => $m['parte_asignada']]);
+            }
         }
 
         // 6. Otros Costos de Producción — Sonido cubierto por Paul Núñez / POOL SONIDO (2.000.000 Gs)
-        ProyectoCosto::updateOrCreate(
+        ProyectoCosto::firstOrCreate(
             [
                 'proyecto_id' => $proyecto->id,
                 'concepto' => 'Servicio de Sonido y Equipos de Audio',
@@ -372,6 +378,26 @@ class NavidadIpsSeeder extends Seeder
                 'notas' => 'Sonido en vivo (3 horas incluyendo prueba de sonido): micrófonos Samson/Shure/Behringer, consola Yamaha, retornos dBTechnologies/Yamaha, PA Yamaha + subwoofer, operador de audio, cables, soportes y cajas DI.',
             ]
         );
+
+        // 7. Planilla Técnica / Organizador de Microfonía (Input List) — solo si aún no tiene ítems
+        if ($proyecto->tecnicaItems()->count() === 0) {
+            $inputList = [
+                ['canal' => 1, 'instrumento' => 'Violín I', 'musico_nombre' => 'Maura Mármol', 'requiere_microfono' => true, 'tipo_microfono' => 'Condensador lápiz Samson', 'requiere_di' => false, 'requiere_retorno' => true, 'requiere_atril' => true, 'requiere_silla' => true, 'ubicacion_escenario' => 'Izquierda frente', 'notas' => 'Phantom 48V · Pedestal'],
+                ['canal' => 2, 'instrumento' => 'Violín I', 'musico_nombre' => 'Alfre García', 'requiere_microfono' => true, 'tipo_microfono' => 'Condensador lápiz Samson', 'requiere_di' => false, 'requiere_retorno' => true, 'requiere_atril' => true, 'requiere_silla' => true, 'ubicacion_escenario' => 'Izquierda frente', 'notas' => 'Phantom 48V · Pedestal'],
+                ['canal' => 3, 'instrumento' => 'Violín II', 'musico_nombre' => 'Caleb Guzmán', 'requiere_microfono' => true, 'tipo_microfono' => 'Condensador lápiz Samson', 'requiere_di' => false, 'requiere_retorno' => true, 'requiere_atril' => true, 'requiere_silla' => true, 'ubicacion_escenario' => 'Izquierda centro', 'notas' => 'Phantom 48V · Pedestal'],
+                ['canal' => 4, 'instrumento' => 'Viola', 'musico_nombre' => 'Francisco Núñez', 'requiere_microfono' => true, 'tipo_microfono' => 'Condensador lápiz Samson', 'requiere_di' => false, 'requiere_retorno' => true, 'requiere_atril' => true, 'requiere_silla' => true, 'ubicacion_escenario' => 'Centro', 'notas' => 'Phantom 48V · Pedestal'],
+                ['canal' => 5, 'instrumento' => 'Cello', 'musico_nombre' => 'Francisco González ("Chaka")', 'requiere_microfono' => true, 'tipo_microfono' => 'Condensador lápiz Samson', 'requiere_di' => false, 'requiere_retorno' => true, 'requiere_atril' => true, 'requiere_silla' => true, 'ubicacion_escenario' => 'Derecha frente', 'notas' => 'Pedestal bajo apuntando a puente/efes'],
+                ['canal' => 6, 'instrumento' => 'Contrabajo', 'musico_nombre' => 'Christopher Enríquez', 'requiere_microfono' => true, 'tipo_microfono' => 'Condensador lápiz Samson', 'requiere_di' => true, 'requiere_retorno' => true, 'requiere_atril' => true, 'requiere_silla' => true, 'ubicacion_escenario' => 'Derecha fondo', 'notas' => 'Micrófono + opción Caja DI si usa piezo'],
+                ['canal' => 7, 'instrumento' => 'Flauta I', 'musico_nombre' => 'Iñigo Herrera', 'requiere_microfono' => true, 'tipo_microfono' => 'Dinámico Shure / Behringer', 'requiere_di' => false, 'requiere_retorno' => true, 'requiere_atril' => true, 'requiere_silla' => true, 'ubicacion_escenario' => 'Centro atrás', 'notas' => 'Pedestal alto'],
+                ['canal' => 8, 'instrumento' => 'Flauta II', 'musico_nombre' => 'Paola Herrera', 'requiere_microfono' => true, 'tipo_microfono' => 'Dinámico Shure / Behringer', 'requiere_di' => false, 'requiere_retorno' => true, 'requiere_atril' => true, 'requiere_silla' => true, 'ubicacion_escenario' => 'Centro atrás', 'notas' => 'Pedestal alto'],
+                ['canal' => 9, 'instrumento' => 'Piano / Teclado', 'musico_nombre' => 'Hedilberto', 'requiere_microfono' => false, 'tipo_microfono' => 'Línea por Caja Directa (DI)', 'requiere_di' => true, 'requiere_retorno' => true, 'requiere_atril' => true, 'requiere_silla' => true, 'ubicacion_escenario' => 'Izquierda fondo', 'notas' => 'Plug estéreo L/R a Caja DI · Toma corriente'],
+                ['canal' => 10, 'instrumento' => 'Voz Solista', 'musico_nombre' => 'José Belotto', 'requiere_microfono' => true, 'tipo_microfono' => 'Dinámico vocal Shure', 'requiere_di' => false, 'requiere_retorno' => true, 'requiere_atril' => true, 'requiere_silla' => false, 'ubicacion_escenario' => 'Centro frente', 'notas' => 'De pie · Pedestal recto / boom · Retorno dedicado'],
+            ];
+
+            foreach ($inputList as $item) {
+                $proyecto->tecnicaItems()->create($item);
+            }
+        }
     }
 
     private function copyMatchedFile(string $sourceDir, ?string $needle, string $destRelativePath): ?string
