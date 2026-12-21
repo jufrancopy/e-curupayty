@@ -19,7 +19,8 @@ def slugify(text: str) -> str:
 
 INSTRUMENT_PATTERN = re.compile(
     r"^(flute|flauta|viol[ií]n\s*ii|viol[ií]n\s*i|viol[ií]n|viola|violoncello|violonchelo|violon\w*|cello|"
-    r"contrabass|contrabajo|contr\w*|piano|percusi[oó]n|percussion|voz|voice|soprano|tenor|alto|bajo|guitarra|guitar)"
+    r"contrabass|contrabajo|contr\w*|piano|percusi[oó]n|percussion|voz|voice|soprano|tenor|alto|bajo|"
+    r"(?:acoustic|classical|electric)?\s*guitar(?:ra)?)"
     r"(?:\s+(\d+))?$",
     re.IGNORECASE,
 )
@@ -47,7 +48,7 @@ def normalize_instrument(raw: str) -> str:
         return "Percusión"
     if low in ("voz", "voice", "soprano", "tenor", "alto", "bajo"):
         return "Voz"
-    if low in ("guitarra", "guitar"):
+    if "guitar" in low:
         return "Guitarra"
     return raw.strip()
 

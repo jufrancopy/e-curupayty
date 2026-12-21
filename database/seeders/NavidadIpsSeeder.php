@@ -249,6 +249,7 @@ class NavidadIpsSeeder extends Seeder
             'cello' => 'Cello',
             'contrabajo' => 'Contrabajo',
             'piano' => 'Piano',
+            'guitarra' => 'Guitarra',
             'percusion' => 'Percusión',
             'voz' => 'Voz',
         ];
@@ -274,29 +275,38 @@ class NavidadIpsSeeder extends Seeder
                 "{$baseStorage}/full-score/{$slugObra}-full-score.pdf"
             );
 
-            $obraData = [
-                'orden' => $item['orden'],
-                'tipo' => $item['tipo'],
-                'tonalidad' => $item['tonalidad'],
-            ];
-            // Nunca sobrescribir con null archivos subidos manualmente desde el admin
-            if ($mp3Path !== null) {
-                $obraData['audio_path'] = $mp3Path;
-            }
-            if ($partesPath !== null) {
-                $obraData['partes_general_path'] = $partesPath;
-            }
-            if ($fullScorePath !== null) {
-                $obraData['full_score_path'] = $fullScorePath;
-            }
+            $obraExistente = ProyectoObra::where('proyecto_id', $proyecto->id)
+                ->where('titulo', $item['titulo'])
+                ->first();
 
-            $obra = ProyectoObra::updateOrCreate(
-                [
+            if ($obraExistente) {
+                // Preservar orden, estado activa, para_imprimir y discurso editados en el admin
+                $updateFiles = [];
+                if ($mp3Path !== null) {
+                    $updateFiles['audio_path'] = $mp3Path;
+                }
+                if ($partesPath !== null) {
+                    $updateFiles['partes_general_path'] = $partesPath;
+                }
+                if ($fullScorePath !== null) {
+                    $updateFiles['full_score_path'] = $fullScorePath;
+                }
+                if (!empty($updateFiles)) {
+                    $obraExistente->update($updateFiles);
+                }
+                $obra = $obraExistente;
+            } else {
+                $obra = ProyectoObra::create([
                     'proyecto_id' => $proyecto->id,
                     'titulo' => $item['titulo'],
-                ],
-                $obraData
-            );
+                    'orden' => $item['orden'],
+                    'tipo' => $item['tipo'],
+                    'tonalidad' => $item['tonalidad'],
+                    'audio_path' => $mp3Path,
+                    'partes_general_path' => $partesPath,
+                    'full_score_path' => $fullScorePath,
+                ]);
+            }
 
             // Importar partes individuales separadas por instrumento (para que cada músico vea SOLO su parte)
             $separadasDir = "{$fuentesDir}/Partes_Separadas/{$slugObra}";

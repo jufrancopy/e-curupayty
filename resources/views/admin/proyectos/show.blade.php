@@ -418,6 +418,17 @@
                 <button type="button" class="btn-outline btn-sm filter-obra-btn active" onclick="filterObras('all', this)">Todas</button>
                 <button type="button" class="btn-outline btn-sm filter-obra-btn" onclick="filterObras('cantado', this)">Cantadas</button>
                 <button type="button" class="btn-outline btn-sm filter-obra-btn" onclick="filterObras('instrumental', this)">Instrumentales</button>
+                @if($canAccessFullScore)
+                    @php
+                        $marcadasCount = $proyecto->obras->where('activa', true)->where('para_imprimir', true)->whereNotNull('full_score_path')->count();
+                    @endphp
+                    <a href="{{ route('admin.proyectos.imprimir_master', ['proyecto' => $proyecto, 'solo_marcadas' => 1]) }}" class="btn-outline btn-sm" style="border-color: rgba(229,169,60,0.5); color: #f6d28b;" title="Une en un solo PDF todos los Full Scores (Master) marcados para imprimir, en el orden exacto">
+                        <i class="fa-solid fa-print"></i> Unir Master Marcadas (<span id="master-marcadas-count">{{ $marcadasCount }}</span>)
+                    </a>
+                    <a href="{{ route('admin.proyectos.imprimir_master', ['proyecto' => $proyecto, 'solo_marcadas' => 0]) }}" class="btn-outline btn-sm" title="Une en un solo PDF todos los Full Scores activos en orden">
+                        <i class="fa-solid fa-book"></i> Unir Todo Master
+                    </a>
+                @endif
                 <button type="button" class="btn-gold btn-sm" onclick="openModal('modal-nueva-obra')">
                     <i class="fa-solid fa-plus"></i> Agregar Obra
                 </button>
@@ -454,6 +465,11 @@
                                     <button type="button" class="pill {{ $obra->activa ? 'pill-ok' : 'pill-muted' }}" style="cursor:pointer; font-size:0.68rem;" onclick="toggleObraActivaAjax({{ $obra->id }}, this)" title="Clic para activar o inactivar esta obra del programa">
                                         {{ $obra->activa ? '● Activa' : '○ Inactiva' }}
                                     </button>
+                                    @if($canAccessFullScore)
+                                        <button type="button" class="pill {{ $obra->para_imprimir ? 'pill-lock' : 'pill-muted' }}" style="cursor:pointer; font-size:0.68rem;" onclick="toggleObraImprimirAjax({{ $obra->id }}, this)" title="Clic para incluir o excluir esta partitura del PDF de impresión">
+                                            {{ $obra->para_imprimir ? '🖨️ Imprimir' : '○ No imprimir' }}
+                                        </button>
+                                    @endif
                                 </div>
                                 <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.35rem; align-items: center;">
                                     <span class="pill {{ $obra->tipo === 'instrumental' ? 'pill-instrumental' : 'pill-cantado' }}">
@@ -1931,6 +1947,31 @@
         document.getElementById('edit-tec-silla').checked = !!t.requiere_silla;
         document.getElementById('edit-tec-notas').value = t.notas || '';
         openModal('modal-editar-tecnica');
+    }
+
+    async function toggleObraImprimirAjax(obraId, btn) {
+        btn.disabled = true;
+        try {
+            const res = await fetch(`/admin/proyectos/${proyectoId}/obras/${obraId}/toggle-imprimir`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': @json(csrf_token()),
+                },
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            btn.className = 'pill ' + (data.para_imprimir ? 'pill-lock' : 'pill-muted');
+            btn.textContent = data.para_imprimir ? '🖨️ Imprimir' : '○ No imprimir';
+            const cnt = document.getElementById('master-marcadas-count');
+            if (cnt && typeof data.marcadas_count !== 'undefined') {
+                cnt.textContent = data.marcadas_count;
+            }
+        } catch (err) {
+            alert('Error al actualizar selección de impresión.');
+        } finally {
+            btn.disabled = false;
+        }
     }
 
     async function toggleObraActivaAjax(obraId, btn) {

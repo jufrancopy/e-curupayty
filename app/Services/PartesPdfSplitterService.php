@@ -70,4 +70,35 @@ class PartesPdfSplitterService
             }
         }
     }
+
+    /**
+     * Merges an ordered list of absolute PDF paths into a single PDF file.
+     *
+     * @param  array<string>  $inputPaths
+     * @return array{ok: bool, output?: string, pages?: int, files?: int, error?: string}
+     */
+    public function mergePdfs(array $inputPaths, string $outputFullPath): array
+    {
+        if (empty($inputPaths)) {
+            return ['ok' => false, 'error' => 'No hay archivos PDF disponibles para unir.'];
+        }
+
+        $scriptPath = base_path('scripts/merge_pdfs.py');
+        $cmd = array_merge(['python3', $scriptPath, $outputFullPath], array_values($inputPaths));
+        $result = Process::timeout(90)->run($cmd);
+
+        $decoded = json_decode(trim($result->output()), true);
+
+        if (!$result->successful() || !is_array($decoded) || empty($decoded['ok']) || !File::exists($outputFullPath)) {
+            $err = $decoded['error'] ?? ($result->errorOutput() ?: 'No se pudieron unir los PDFs (verificá que python3 + pypdf estén instalados).');
+            return ['ok' => false, 'error' => $err];
+        }
+
+        return [
+            'ok' => true,
+            'output' => $outputFullPath,
+            'files' => $decoded['files'] ?? count($inputPaths),
+            'pages' => $decoded['pages'] ?? 0,
+        ];
+    }
 }

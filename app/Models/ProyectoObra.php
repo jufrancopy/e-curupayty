@@ -25,6 +25,7 @@ class ProyectoObra extends Model
         'proyecto_id',
         'orden',
         'activa',
+        'para_imprimir',
         'titulo',
         'tipo',
         'tonalidad',
@@ -42,6 +43,7 @@ class ProyectoObra extends Model
         return [
             'orden' => 'integer',
             'activa' => 'boolean',
+            'para_imprimir' => 'boolean',
         ];
     }
 

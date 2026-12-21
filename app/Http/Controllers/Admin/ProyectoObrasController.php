@@ -152,6 +152,79 @@ class ProyectoObrasController extends Controller
             ->with('success', "Obra '{$obra->titulo}' " . ($obra->activa ? 'activada' : 'inactivada') . '.');
     }
 
+    public function toggleImprimir(Request $request, Proyecto $proyecto, ProyectoObra $obra)
+    {
+        abort_if($obra->proyecto_id !== $proyecto->id, 404);
+
+        $obra->update(['para_imprimir' => !$obra->para_imprimir]);
+
+        if ($request->expectsJson()) {
+            $count = $proyecto->obras()->where('activa', true)->where('para_imprimir', true)->whereNotNull('full_score_path')->count();
+            return response()->json([
+                'ok' => true,
+                'id' => $obra->id,
+                'para_imprimir' => $obra->para_imprimir,
+                'marcadas_count' => $count,
+            ]);
+        }
+
+        return redirect()
+            ->route('admin.proyectos.show', ['proyecto' => $proyecto, 'tab' => 'repertorio'])
+            ->with('success', "Obra '{$obra->titulo}' " . ($obra->para_imprimir ? 'marcada para imprimir' : 'desmarcada de impresión') . '.');
+    }
+
+    public function imprimirMaster(Request $request, Proyecto $proyecto, PartesPdfSplitterService $pdfService)
+    {
+        abort_unless(
+            $request->user()->canAccessFullScore(),
+            403,
+            'La impresión de Full Scores (Master) es exclusiva para el Director o Administrador.'
+        );
+
+        $soloMarcadas = $request->boolean('solo_marcadas', true);
+
+        $query = $proyecto->obras()
+            ->where('activa', true)
+            ->whereNotNull('full_score_path')
+            ->orderBy('orden')
+            ->orderBy('id');
+
+        if ($soloMarcadas) {
+            $query->where('para_imprimir', true);
+        }
+
+        $obras = $query->get();
+
+        $inputPaths = [];
+        foreach ($obras as $obra) {
+            if ($obra->full_score_path && Storage::disk('local')->exists($obra->full_score_path)) {
+                $inputPaths[] = Storage::disk('local')->path($obra->full_score_path);
+            }
+        }
+
+        if (empty($inputPaths)) {
+            return redirect()
+                ->route('admin.proyectos.show', ['proyecto' => $proyecto, 'tab' => 'repertorio'])
+                ->with('error', 'No hay Full Scores (Master) seleccionados y disponibles para unir.');
+        }
+
+        $outPath = storage_path('app/private/tmp-master-' . $proyecto->id . '-' . time() . '.pdf');
+        $res = $pdfService->mergePdfs($inputPaths, $outPath);
+
+        if (!$res['ok']) {
+            return redirect()
+                ->route('admin.proyectos.show', ['proyecto' => $proyecto, 'tab' => 'repertorio'])
+                ->with('error', 'No se pudo generar el PDF Master unido: ' . ($res['error'] ?? 'Error'));
+        }
+
+        $suffix = $soloMarcadas ? 'marcadas' : 'completo';
+        $filename = Str::slug($proyecto->nombre) . "-master-full-scores-{$suffix}.pdf";
+
+        return response()->download($outPath, $filename, [
+            'Content-Type' => 'application/pdf',
+        ])->deleteFileAfterSend(true);
+    }
+
     public function reordenar(Request $request, Proyecto $proyecto)
     {
         $validated = $request->validate([

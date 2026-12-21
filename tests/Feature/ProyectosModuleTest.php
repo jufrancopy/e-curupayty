@@ -337,5 +337,16 @@ class ProyectosModuleTest extends TestCase
             ->assertSee('Campanas de Belén')
             ->assertSee('¡Muy buenas noches a todos en el IPS!')
             ->assertDontSee('Noche de Paz');
+
+        // 4. Toggle para_imprimir and verify regular user cannot download merged Master PDF
+        $this->actingAs($admin)
+            ->postJson(route('admin.proyectos.obras.toggle_imprimir', [$proyecto, $obra2]))
+            ->assertOk()
+            ->assertJson(['ok' => true, 'para_imprimir' => false]);
+
+        $creador = $this->createUserWithRole('creador');
+        $this->actingAs($creador)
+            ->get(route('admin.proyectos.imprimir_master', $proyecto))
+            ->assertForbidden();
     }
 }
