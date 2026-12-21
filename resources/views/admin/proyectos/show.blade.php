@@ -205,8 +205,51 @@
     }
 
     @media (max-width: 780px) {
-        .proj-hero { grid-template-columns: 1fr; }
-        .proj-flyer-box { width: 100%; max-width: 240px; margin: 0 auto; }
+        .proj-hero {
+            grid-template-columns: 1fr;
+            padding: 1rem;
+            gap: 1rem;
+        }
+        .proj-flyer-box {
+            width: 140px;
+            margin: 0 auto;
+        }
+        .kpi-row {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.6rem;
+        }
+        .kpi-card {
+            padding: 0.65rem 0.75rem;
+        }
+        .kpi-val {
+            font-size: 1rem;
+        }
+        .tabs-bar {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            padding-bottom: 0.6rem;
+            gap: 0.4rem;
+        }
+        .tabs-bar::-webkit-scrollbar { display: none; }
+        .tab-btn {
+            white-space: nowrap;
+            flex-shrink: 0;
+            padding: 0.55rem 0.85rem;
+            font-size: 0.82rem;
+        }
+        .modal-box {
+            padding: 1.1rem;
+            max-height: 92vh;
+            border-radius: 12px;
+        }
+        .modal-box form [style*="grid-template-columns"] {
+            grid-template-columns: 1fr !important;
+        }
+        audio.mini-audio {
+            width: 185px;
+        }
     }
 </style>
 @endpush

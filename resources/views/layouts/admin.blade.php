@@ -275,15 +275,62 @@
             color: #f87171;
         }
 
+        .mobile-menu-btn {
+            display: none;
+            background: rgba(229, 169, 60, 0.12);
+            border: 1px solid rgba(229, 169, 60, 0.4);
+            color: var(--accent-gold);
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 6, 10, 0.75);
+            backdrop-filter: blur(3px);
+            z-index: 35;
+        }
+        .sidebar-overlay.open { display: block; }
+
         @media (max-width: 900px) {
-            .sidebar {
-                width: 70px;
+            .mobile-menu-btn {
+                display: inline-flex;
             }
-            .sidebar-link span, .sidebar-brand div, .nav-category {
-                display: none;
+            .sidebar {
+                width: 270px;
+                transform: translateX(-100%);
+                transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+                box-shadow: 12px 0 40px rgba(0, 0, 0, 0.7);
+            }
+            .sidebar.open {
+                transform: translateX(0);
             }
             .main-wrapper {
-                margin-left: 70px;
+                margin-left: 0;
+                width: 100%;
+                min-width: 0;
+            }
+            .topbar {
+                padding: 0.75rem 1rem;
+                gap: 0.75rem;
+            }
+            .content-area {
+                padding: 1rem 0.85rem;
+            }
+            .card {
+                padding: 1rem;
+                border-radius: 10px;
+            }
+            th, td {
+                padding: 0.7rem 0.65rem;
+                font-size: 0.84rem;
             }
         }
     </style>
@@ -291,8 +338,11 @@
 </head>
 <body>
 
+    <!-- Overlay móvil para Sidebar -->
+    <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleAdminSidebar(false)"></div>
+
     <!-- Sidebar de Navegación -->
-    <aside class="sidebar">
+    <aside class="sidebar" id="admin-sidebar">
         <a href="{{ route('admin.dashboard') }}" class="sidebar-brand">
             <img src="{{ asset('images/logo_curupayty.png') }}" alt="Curupayty" style="width: 48px; height: 48px; object-fit: contain; filter: drop-shadow(0 0 10px rgba(229, 169, 60, 0.45));">
             <div>
@@ -377,8 +427,11 @@
     <div class="main-wrapper">
         <!-- Topbar -->
         <header class="topbar">
-            <div>
-                <h3 style="font-size: 1.1rem; font-weight: 700; color: #fff;">@yield('header_title', View::yieldContent('header-title', 'Administración'))</h3>
+            <div style="display: flex; align-items: center; gap: 0.75rem; min-width: 0;">
+                <button type="button" class="mobile-menu-btn" onclick="toggleAdminSidebar()" aria-label="Abrir menú">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@yield('header_title', View::yieldContent('header-title', 'Administración'))</h3>
             </div>
             <div style="display: flex; align-items: center; gap: 1rem;">
                 <div style="text-align: right;">
@@ -489,6 +542,15 @@
         }
     </style>
     <script>
+        function toggleAdminSidebar(force) {
+            const sidebar = document.getElementById('admin-sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            if (!sidebar || !overlay) return;
+            const shouldOpen = typeof force === 'boolean' ? force : !sidebar.classList.contains('open');
+            sidebar.classList.toggle('open', shouldOpen);
+            overlay.classList.toggle('open', shouldOpen);
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             // 1. Auto-convert any legacy form with onsubmit="return confirm(...)"
             document.querySelectorAll('form[onsubmit*="confirm"]').forEach(form => {

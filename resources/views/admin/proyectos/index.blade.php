@@ -7,8 +7,8 @@
 <style>
     .projects-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-        gap: 1.5rem;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+        gap: 1.25rem;
     }
     .project-card {
         background: var(--bg-surface);
