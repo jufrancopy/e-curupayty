@@ -86,9 +86,21 @@ class NavidadIpsSeeder extends Seeder
                 'descripcion' => 'Concierto especial de villancicos tradicionales, internacionales y paraguayos (cuerdas, flautas y voz solista).',
                 'hora_prueba_sonido' => '18:00 hs (puntual)',
                 'vestimenta' => 'Gala negra formal con detalle navideño sutil (dorado o bordó)',
-                'contacto_tecnico' => 'Paul (Music Hall — Sonido)',
-                'telefono_tecnico' => null,
-                'rider_tecnico' => "• Sonido integral provisto por Paul de Music Hall.\n• Micrófonos condensadores para cuerdas (3 Violines, 1 Viola, 1 Cello, 1 Contrabajo).\n• 2 micrófonos para Flautas traversas.\n• 1 micrófono vocal inalámbrico/condensador para Voz solista (José Belotto).\n• 9 sillas sin apoyabrazos + 9 atriles con luz individual.\n• Monitoreo de piso (retornos) balanceado para cuerdas y voz.",
+                'contacto_tecnico' => 'Paul Núñez — POOL SONIDO (Técnico en sonido)',
+                'telefono_tecnico' => '0994 158 269',
+                'rider_tecnico' => "SONIDO EN VIVO — POOL SONIDO (Equipos y Servicios Incluidos):\n"
+                    . "• Micrófonos tipo lápiz Samson para instrumentos (violín, contrabajo y chelo).\n"
+                    . "• Micrófonos dinámicos Shure y Behringer para voces e instrumentos.\n"
+                    . "• Soportes para micrófonos.\n"
+                    . "• Mezcladora Yamaha.\n"
+                    . "• Retornos de piso dBTechnologies o Yamaha para los músicos.\n"
+                    . "• Parlantes Yamaha para PA (sonido destinado al público).\n"
+                    . "• Refuerzo de graves mediante subwoofer.\n"
+                    . "• Operador de audio y musicalización.\n"
+                    . "• Cables XLR, prolongadores y plugs para instrumentos.\n"
+                    . "• Soportes para parlantes.\n"
+                    . "• Cajas directas (DI).\n\n"
+                    . "Duración: El servicio incluye 3 horas de sonido, incluyendo la prueba de sonido.",
                 'notas_tecnicas' => 'Llegar con 20 minutos de antelación a la prueba de sonido para afinación en 440 Hz y chequeo de micrófonos por sección.',
                 'notas_musicos' => 'Por favor descargar y estudiar las partituras y escuchar los audios MP3 de referencia antes del ensayo general. Confirmar asistencia por WhatsApp.',
                 'created_by' => $adminUser?->id,
@@ -301,7 +313,7 @@ class NavidadIpsSeeder extends Seeder
             );
         }
 
-        // 6. Otros Costos de Producción — Sonido cubierto por Paul de Music Hall (2.000.000 Gs)
+        // 6. Otros Costos de Producción — Sonido cubierto por Paul Núñez / POOL SONIDO (2.000.000 Gs)
         ProyectoCosto::updateOrCreate(
             [
                 'proyecto_id' => $proyecto->id,
@@ -309,10 +321,11 @@ class NavidadIpsSeeder extends Seeder
             ],
             [
                 'categoria' => 'sonido',
-                'proveedor' => 'Paul de Music Hall',
+                'proveedor' => 'Paul Núñez — POOL SONIDO (RUC: 3177571-3)',
+                'contacto_proveedor' => '0994 158 269',
                 'monto_gs' => 2000000,
                 'estado' => 'cubierto',
-                'notas' => 'Sonido completo cubierto para el concierto Navidad IPS (2026).',
+                'notas' => 'Sonido en vivo (3 horas incluyendo prueba de sonido): micrófonos Samson/Shure/Behringer, consola Yamaha, retornos dBTechnologies/Yamaha, PA Yamaha + subwoofer, operador de audio, cables, soportes y cajas DI.',
             ]
         );
     }
