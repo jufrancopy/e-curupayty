@@ -32,7 +32,9 @@ class ProyectosModuleTest extends TestCase
     private function createSampleProject(): array
     {
         Storage::disk('local')->put('proyectos/test-navidad/audio/noche-de-paz.mp3', 'fake-mp3-data');
-        Storage::disk('local')->put('proyectos/test-navidad/partes/noche-de-paz-partes.pdf', '%PDF-1.4 fake partes');
+        Storage::disk('local')->put('proyectos/test-navidad/partes/noche-de-paz-partes.pdf', '%PDF-1.4 consolidated all instruments');
+        Storage::disk('local')->put('proyectos/test-navidad/partes-instrumento/noche-de-paz-violin-i.pdf', '%PDF-1.4 ONLY VIOLIN I');
+        Storage::disk('local')->put('proyectos/test-navidad/partes-instrumento/noche-de-paz-violin-ii.pdf', '%PDF-1.4 ONLY VIOLIN II');
         Storage::disk('local')->put('proyectos/test-navidad/full-score/noche-de-paz-full.pdf', '%PDF-1.4 fake full score');
 
         $proyecto = Proyecto::create([
@@ -55,11 +57,20 @@ class ProyectosModuleTest extends TestCase
             'full_score_path' => 'proyectos/test-navidad/full-score/noche-de-paz-full.pdf',
         ]);
 
+        $obra->partes()->create([
+            'instrumento' => 'Violín I',
+            'archivo_path' => 'proyectos/test-navidad/partes-instrumento/noche-de-paz-violin-i.pdf',
+        ]);
+        $obra->partes()->create([
+            'instrumento' => 'Violín II',
+            'archivo_path' => 'proyectos/test-navidad/partes-instrumento/noche-de-paz-violin-ii.pdf',
+        ]);
+
         $musico = ProyectoMusico::create([
             'proyecto_id' => $proyecto->id,
             'nombre' => 'Maura Mármol',
             'instrumento' => 'Violín',
-            'parte_asignada' => 'Violín',
+            'parte_asignada' => 'Violín I',
             'honorario_gs' => 150000,
             'estado_pago' => 'pendiente',
         ]);
@@ -158,12 +169,24 @@ class ProyectosModuleTest extends TestCase
         $this->assertEquals(1, $musico->accesos_count);
         $this->assertNotNull($musico->ultimo_acceso_at);
 
-        // Audio and Parte PDF stream cleanly
+        // Audio and ONLY their individual Parte PDF stream cleanly (never consolidated PDF)
         $this->get(route('musico.audio', ['token' => $musico->magic_token, 'obra' => $obra->id]))
             ->assertOk();
 
-        $this->get(route('musico.parte', ['token' => $musico->magic_token, 'obra' => $obra->id]))
+        $parteResp = $this->get(route('musico.parte', ['token' => $musico->magic_token, 'obra' => $obra->id]))
             ->assertOk();
+        $this->assertStringContainsString('ONLY VIOLIN I', file_get_contents($parteResp->getFile()->getPathname()));
+
+        // A musician whose instrument has no individual part NEVER gets the consolidated PDF
+        $vozMusico = ProyectoMusico::create([
+            'proyecto_id' => $proyecto->id,
+            'nombre' => 'José Belotto',
+            'instrumento' => 'Voz',
+            'parte_asignada' => 'Voz',
+            'honorario_gs' => 200000,
+        ]);
+        $this->get(route('musico.parte', ['token' => $vozMusico->magic_token, 'obra' => $obra->id]))
+            ->assertNotFound();
 
         // Deactivated magic link is rejected
         $musico->update(['magic_link_activo' => false]);

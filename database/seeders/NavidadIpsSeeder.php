@@ -240,6 +240,19 @@ class NavidadIpsSeeder extends Seeder
 
         $baseStorage = "proyectos/{$proyecto->slug}";
 
+        $instrumentLabels = [
+            'flauta-i' => 'Flauta I',
+            'flauta-ii' => 'Flauta II',
+            'violin-i' => 'Violín I',
+            'violin-ii' => 'Violín II',
+            'viola' => 'Viola',
+            'cello' => 'Cello',
+            'contrabajo' => 'Contrabajo',
+            'piano' => 'Piano',
+            'percusion' => 'Percusión',
+            'voz' => 'Voz',
+        ];
+
         foreach ($repertorio as $item) {
             $slugObra = Str::slug($item['titulo']);
 
@@ -261,7 +274,7 @@ class NavidadIpsSeeder extends Seeder
                 "{$baseStorage}/full-score/{$slugObra}-full-score.pdf"
             );
 
-            ProyectoObra::updateOrCreate(
+            $obra = ProyectoObra::updateOrCreate(
                 [
                     'proyecto_id' => $proyecto->id,
                     'titulo' => $item['titulo'],
@@ -275,14 +288,34 @@ class NavidadIpsSeeder extends Seeder
                     'full_score_path' => $fullScorePath,
                 ]
             );
+
+            // Importar partes individuales separadas por instrumento (para que cada músico vea SOLO su parte)
+            $separadasDir = "{$fuentesDir}/Partes_Separadas/{$slugObra}";
+            if (File::isDirectory($separadasDir)) {
+                foreach (File::files($separadasDir) as $partFile) {
+                    if (strtolower($partFile->getExtension()) !== 'pdf') {
+                        continue;
+                    }
+                    $instSlug = pathinfo($partFile->getFilename(), PATHINFO_FILENAME);
+                    $instLabel = $instrumentLabels[$instSlug] ?? ucfirst(str_replace('-', ' ', $instSlug));
+                    $destPartPath = "{$baseStorage}/partes-instrumento/{$slugObra}-{$instSlug}.pdf";
+
+                    Storage::disk('local')->put($destPartPath, File::get($partFile->getPathname()));
+
+                    $obra->partes()->updateOrCreate(
+                        ['instrumento' => $instLabel],
+                        ['archivo_path' => $destPartPath]
+                    );
+                }
+            }
         }
 
-        // 5. Músicos contratados para Navidad IPS (2026)
+        // 5. Músicos contratados para Navidad IPS (2026) — con parte individual asignada
         $musicos = [
             // Violines (3)
-            ['nombre' => 'Maura Mármol', 'instrumento' => 'Violín', 'parte_asignada' => 'Violín', 'honorario_gs' => 150000],
-            ['nombre' => 'Alfre García', 'instrumento' => 'Violín', 'parte_asignada' => 'Violín', 'honorario_gs' => 150000],
-            ['nombre' => 'Caleb Guzmán', 'instrumento' => 'Violín', 'parte_asignada' => 'Violín', 'honorario_gs' => 150000],
+            ['nombre' => 'Maura Mármol', 'instrumento' => 'Violín', 'parte_asignada' => 'Violín I', 'honorario_gs' => 150000],
+            ['nombre' => 'Alfre García', 'instrumento' => 'Violín', 'parte_asignada' => 'Violín I', 'honorario_gs' => 150000],
+            ['nombre' => 'Caleb Guzmán', 'instrumento' => 'Violín', 'parte_asignada' => 'Violín II', 'honorario_gs' => 150000],
             // Viola (1)
             ['nombre' => 'Francisco Núñez', 'instrumento' => 'Viola', 'parte_asignada' => 'Viola', 'honorario_gs' => 150000],
             // Cello (1)
@@ -290,8 +323,8 @@ class NavidadIpsSeeder extends Seeder
             // Contrabajo (1)
             ['nombre' => 'Christopher Enríquez', 'instrumento' => 'Contrabajo', 'parte_asignada' => 'Contrabajo', 'honorario_gs' => 150000],
             // Flauta (2)
-            ['nombre' => 'Iñigo Herrera', 'instrumento' => 'Flauta', 'parte_asignada' => 'Flauta', 'honorario_gs' => 150000],
-            ['nombre' => 'Paola Herrera', 'instrumento' => 'Flauta', 'parte_asignada' => 'Flauta', 'honorario_gs' => 150000],
+            ['nombre' => 'Iñigo Herrera', 'instrumento' => 'Flauta', 'parte_asignada' => 'Flauta I', 'honorario_gs' => 150000],
+            ['nombre' => 'Paola Herrera', 'instrumento' => 'Flauta', 'parte_asignada' => 'Flauta II', 'honorario_gs' => 150000],
             // Voz (1)
             ['nombre' => 'José Belotto', 'instrumento' => 'Voz', 'parte_asignada' => 'Voz', 'honorario_gs' => 200000],
         ];

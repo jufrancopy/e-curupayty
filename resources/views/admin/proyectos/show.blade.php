@@ -1057,15 +1057,16 @@
                 <label class="form-label">Instrumento / Parte *</label>
                 <input type="text" name="instrumento" list="instrumentos-sugeridos" class="form-control" required placeholder="Ej: Violín, Violín I, Viola, Cello, Contrabajo, Flauta, Voz">
                 <datalist id="instrumentos-sugeridos">
-                    <option value="Violín">
                     <option value="Violín I">
                     <option value="Violín II">
                     <option value="Viola">
                     <option value="Cello">
                     <option value="Contrabajo">
-                    <option value="Flauta">
+                    <option value="Flauta I">
+                    <option value="Flauta II">
                     <option value="Voz">
-                    <option value="Guitarra">
+                    <option value="Piano">
+                    <option value="Percusión">
                 </datalist>
             </div>
             <div class="form-group">

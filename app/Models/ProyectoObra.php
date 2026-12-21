@@ -42,10 +42,12 @@ class ProyectoObra extends Model
     }
 
     /**
-     * Resolve the best sheet music PDF for a given musician:
+     * Resolve the individual instrument sheet music PDF for a given musician:
      * 1. Explicitly linked ProyectoObraParte on the musician
-     * 2. Matching instrumento/parte_asignada in this obra's partes
-     * 3. Fallback to obra's partes_general_path
+     * 2. Exact normalized match by parte_asignada or instrumento in this obra's partes
+     *
+     * IMPORTANT SECURITY RULE: NEVER fall back to $this->partes_general_path (consolidated PDF)
+     * so musicians can ONLY access their own instrument part and never other instruments.
      */
     public function resolverParteParaMusico(ProyectoMusico $musico): ?array
     {
@@ -63,16 +65,11 @@ class ProyectoObra extends Model
             ];
         }
 
-        // 2. Match by parte_asignada or instrumento
-        $needle = mb_strtolower(trim($musico->parte_asignada ?: $musico->instrumento));
-        if ($needle !== '') {
-            $matched = $this->partes->first(function (ProyectoObraParte $parte) use ($needle) {
-                $inst = mb_strtolower(trim($parte->instrumento));
-                return $parte->archivo_path && (
-                    $inst === $needle ||
-                    str_contains($inst, $needle) ||
-                    str_contains($needle, $inst)
-                );
+        // 2. Exact normalized match by parte_asignada or instrumento (prevents Violín I matching Violín II)
+        $needleSlug = \Illuminate\Support\Str::slug($musico->parte_asignada ?: $musico->instrumento);
+        if ($needleSlug !== '') {
+            $matched = $this->partes->first(function (ProyectoObraParte $parte) use ($needleSlug) {
+                return $parte->archivo_path && \Illuminate\Support\Str::slug($parte->instrumento) === $needleSlug;
             });
 
             if ($matched) {
@@ -84,17 +81,6 @@ class ProyectoObra extends Model
                     'path' => $matched->archivo_path,
                 ];
             }
-        }
-
-        // 3. Fallback to general parts PDF for this obra
-        if ($this->partes_general_path) {
-            return [
-                'tipo' => 'general',
-                'parte_id' => null,
-                'label' => $musico->parte_asignada ?: $musico->instrumento ?: 'Partes',
-                'notas' => 'Cuadernillo de partes del ensamble',
-                'path' => $this->partes_general_path,
-            ];
         }
 
         return null;
