@@ -240,8 +240,26 @@ class ProyectosModuleTest extends TestCase
             ->assertSee('Violín I')
             ->assertSee('Condensador lápiz Samson')
             ->assertSee('MICROFONEADO')
+            ->assertSee('Sí tengo')
             ->assertDontSee('250.000')
             ->assertDontSee('2.000.000')
             ->assertDontSee('Full Score');
+
+        // Technician marks whether they have the microphone + optional note
+        $item = $proyecto->tecnicaItems->first();
+        $this->postJson(route('tecnico.item.actualizar', ['token' => $proyecto->tech_token, 'item' => $item->id]), [
+            'estado' => 'no',
+            'tecnico_nota' => 'Necesito un Samson adicional',
+        ])
+            ->assertOk()
+            ->assertJson([
+                'ok' => true,
+                'estado' => 'no',
+                'tecnico_nota' => 'Necesito un Samson adicional',
+            ]);
+
+        $item->refresh();
+        $this->assertFalse($item->tecnico_tiene_microfono);
+        $this->assertEquals('Necesito un Samson adicional', $item->tecnico_nota);
     }
 }

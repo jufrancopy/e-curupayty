@@ -26,6 +26,9 @@ class ProyectoTecnicaItem extends Model
         'requiere_silla',
         'ubicacion_escenario',
         'notas',
+        'tecnico_tiene_microfono',
+        'tecnico_nota',
+        'tecnico_actualizado_at',
     ];
 
     protected function casts(): array
@@ -38,6 +41,8 @@ class ProyectoTecnicaItem extends Model
             'requiere_retorno' => 'boolean',
             'requiere_atril' => 'boolean',
             'requiere_silla' => 'boolean',
+            'tecnico_tiene_microfono' => 'boolean',
+            'tecnico_actualizado_at' => 'datetime',
         ];
     }
 

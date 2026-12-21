@@ -824,6 +824,7 @@
                         <th style="width: 55px;">Ch</th>
                         <th>Instrumento / Músico</th>
                         <th>Microfoneado</th>
+                        <th>Respuesta Técnico</th>
                         <th>Tipo Micrófono / Línea</th>
                         <th>Requerimientos</th>
                         <th>Ubicación / Notas</th>
@@ -853,6 +854,18 @@
                                         {{ $t->requiere_microfono ? 'SÍ Microfoneado' : 'NO (Acústico / DI)' }}
                                     </button>
                                 </form>
+                            </td>
+                            <td>
+                                @if($t->tecnico_tiene_microfono === true)
+                                    <span class="pill pill-ok"><i class="fa-solid fa-check"></i> Sí tiene</span>
+                                @elseif($t->tecnico_tiene_microfono === false)
+                                    <span class="pill" style="background:rgba(239,68,68,0.18); color:#f87171; border:1px solid rgba(239,68,68,0.4);"><i class="fa-solid fa-xmark"></i> NO tiene</span>
+                                @else
+                                    <span class="pill pill-muted">⏳ Sin marcar</span>
+                                @endif
+                                @if($t->tecnico_nota)
+                                    <div style="font-size: 0.75rem; color: #cbd5e1; margin-top: 0.25rem;">“{{ $t->tecnico_nota }}”</div>
+                                @endif
                             </td>
                             <td style="font-size: 0.85rem; color: #e2e8f0;">
                                 {{ $t->tipo_microfono ?: '—' }}

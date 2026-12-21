@@ -118,3 +118,4 @@ Route::get('/acceso-musico/{token}/obra/{obra}/parte', [MusicoPortalController::
 
 // 6. Portal Mágico para Equipo Técnico / Sonido (Input List y Stage Plot vía WhatsApp, sin pagos ni partituras)
 Route::get('/acceso-tecnico/{token}', [TecnicoPortalController::class, 'show'])->name('tecnico.portal');
+Route::post('/acceso-tecnico/{token}/item/{item}', [TecnicoPortalController::class, 'actualizarItem'])->name('tecnico.item.actualizar');

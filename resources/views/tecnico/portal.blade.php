@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Planilla Técnica: {{ $proyecto->nombre }} — Input List</title>
 
     <meta property="og:type" content="website">
@@ -178,6 +179,82 @@
         .pill-di { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4); }
         .pill-gold { background: rgba(229, 169, 60, 0.14); color: #f6d28b; border: 1px solid rgba(229, 169, 60, 0.35); }
         .pill-muted { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; }
+        .pill-danger { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
+
+        .tech-check-box {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6rem;
+            padding-top: 0.65rem;
+            margin-top: 0.2rem;
+            border-top: 1px dashed rgba(255, 255, 255, 0.09);
+        }
+        .tech-toggle-group {
+            display: flex;
+            gap: 0.45rem;
+            flex-wrap: wrap;
+        }
+        .tech-btn {
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--muted);
+            padding: 0.45rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            transition: all 0.15s;
+            min-height: 38px;
+        }
+        .tech-btn.active-si {
+            background: rgba(34, 197, 94, 0.22);
+            border-color: #4ade80;
+            color: #4ade80;
+            box-shadow: 0 0 14px rgba(34, 197, 94, 0.2);
+        }
+        .tech-btn.active-no {
+            background: rgba(239, 68, 68, 0.22);
+            border-color: #f87171;
+            color: #f87171;
+            box-shadow: 0 0 14px rgba(239, 68, 68, 0.2);
+        }
+        .tech-note-input {
+            flex: 1;
+            min-width: 180px;
+            background: #080b10;
+            border: 1px solid var(--border);
+            color: #fff;
+            padding: 0.45rem 0.7rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            outline: none;
+        }
+        .tech-note-input:focus { border-color: var(--gold); }
+        .save-toast {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            background: #0f172a;
+            border: 1px solid rgba(74, 222, 128, 0.55);
+            color: #4ade80;
+            padding: 0.6rem 1rem;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(10px);
+            transition: all 0.2s;
+            z-index: 90;
+        }
+        .save-toast.show { opacity: 1; transform: translateY(0); }
 
         @media (max-width: 680px) {
             .kpi-grid { grid-template-columns: repeat(3, 1fr); }
@@ -265,13 +342,21 @@
 
         <div class="chips">
             <button type="button" class="chip active" onclick="filterCh('all', this)">Todos ({{ $items->count() }})</button>
-            <button type="button" class="chip" onclick="filterCh('mic', this)">🎙️ Solo Microfoneados ({{ $items->where('requiere_microfono', true)->count() }})</button>
+            <button type="button" class="chip" onclick="filterCh('mic', this)">🎙️ Microfoneados ({{ $items->where('requiere_microfono', true)->count() }})</button>
             <button type="button" class="chip" onclick="filterCh('di', this)">🔌 Con Caja DI ({{ $items->where('requiere_di', true)->count() }})</button>
+            <span style="margin-left:auto; display:inline-flex; gap:0.4rem; flex-wrap:wrap; align-items:center; font-size:0.78rem;">
+                <span class="pill pill-mic">✓ Tengo: <span id="cnt-si">{{ $resumen['confirmados_si'] }}</span></span>
+                <span class="pill pill-danger">✗ No tengo: <span id="cnt-no">{{ $resumen['confirmados_no'] }}</span></span>
+                <span class="pill pill-muted">⏳ Sin marcar: <span id="cnt-pend">{{ $resumen['pendientes'] }}</span></span>
+            </span>
         </div>
 
         <div class="channel-list">
             @foreach($items as $t)
-                <div class="channel-card {{ $t->requiere_microfono ? 'mic-yes' : 'mic-no' }}" data-mic="{{ $t->requiere_microfono ? '1' : '0' }}" data-di="{{ $t->requiere_di ? '1' : '0' }}">
+                @php
+                    $estadoTec = $t->tecnico_tiene_microfono === true ? 'si' : ($t->tecnico_tiene_microfono === false ? 'no' : 'pendiente');
+                @endphp
+                <div class="channel-card {{ $t->requiere_microfono ? 'mic-yes' : 'mic-no' }}" id="ch-card-{{ $t->id }}" data-mic="{{ $t->requiere_microfono ? '1' : '0' }}" data-di="{{ $t->requiere_di ? '1' : '0' }}" data-estado="{{ $estadoTec }}">
                     <div class="ch-num">Ch {{ $t->canal }}</div>
                     <div>
                         <div style="font-weight:700; font-size:1rem; color:#fff;">
@@ -304,6 +389,37 @@
                         @if($t->requiere_retorno)<span class="pill pill-gold">Retorno</span>@endif
                         @if($t->requiere_atril)<span class="pill pill-muted">Atril</span>@endif
                         @if($t->requiere_silla)<span class="pill pill-muted">Silla</span>@endif
+                    </div>
+
+                    {{-- Control interactivo para el técnico --}}
+                    <div class="tech-check-box">
+                        <div class="tech-toggle-group">
+                            <span style="font-size:0.78rem; color:var(--muted); align-self:center; margin-right:0.25rem;">¿Tenés micrófono?</span>
+                            <button
+                                type="button"
+                                class="tech-btn {{ $estadoTec === 'si' ? 'active-si' : '' }}"
+                                id="btn-si-{{ $t->id }}"
+                                onclick="setEstadoTecnico({{ $t->id }}, 'si')"
+                            >
+                                <i class="fa-solid fa-check"></i> Sí tengo
+                            </button>
+                            <button
+                                type="button"
+                                class="tech-btn {{ $estadoTec === 'no' ? 'active-no' : '' }}"
+                                id="btn-no-{{ $t->id }}"
+                                onclick="setEstadoTecnico({{ $t->id }}, 'no')"
+                            >
+                                <i class="fa-solid fa-xmark"></i> No tengo
+                            </button>
+                        </div>
+                        <input
+                            type="text"
+                            class="tech-note-input"
+                            id="nota-tec-{{ $t->id }}"
+                            value="{{ $t->tecnico_nota }}"
+                            placeholder="Nota del técnico (opcional, ej: Traigo Samson / Falta pedestal)..."
+                            onchange="saveNotaTecnico({{ $t->id }})"
+                        >
                     </div>
                 </div>
             @endforeach
@@ -340,7 +456,64 @@
     @endif
 </div>
 
+<div class="save-toast" id="save-toast">✓ Guardado</div>
+
 <script>
+    const techToken = @json($token);
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+    let toastTimer = null;
+
+    function showToast(msg) {
+        const el = document.getElementById('save-toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    async function enviarActualizacion(itemId, estado) {
+        const nota = document.getElementById('nota-tec-' + itemId)?.value ?? '';
+        try {
+            const res = await fetch(`/acceso-tecnico/${techToken}/item/${itemId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({ estado, tecnico_nota: nota }),
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+
+            const card = document.getElementById('ch-card-' + itemId);
+            card.dataset.estado = data.estado;
+            document.getElementById('btn-si-' + itemId).classList.toggle('active-si', data.estado === 'si');
+            document.getElementById('btn-no-' + itemId).classList.toggle('active-no', data.estado === 'no');
+
+            if (data.resumen) {
+                document.getElementById('cnt-si').textContent = data.resumen.confirmados_si;
+                document.getElementById('cnt-no').textContent = data.resumen.confirmados_no;
+                document.getElementById('cnt-pend').textContent = data.resumen.pendientes;
+            }
+            showToast(data.estado === 'si' ? '✓ Marcado: Sí tengo micrófono' : (data.estado === 'no' ? '✗ Marcado: No tengo micrófono' : '✓ Nota guardada'));
+        } catch (err) {
+            showToast('⚠ Error al guardar, reintentá');
+        }
+    }
+
+    function setEstadoTecnico(itemId, nuevoEstado) {
+        const card = document.getElementById('ch-card-' + itemId);
+        const actual = card.dataset.estado;
+        const estadoFinal = actual === nuevoEstado ? 'pendiente' : nuevoEstado;
+        enviarActualizacion(itemId, estadoFinal);
+    }
+
+    function saveNotaTecnico(itemId) {
+        const card = document.getElementById('ch-card-' + itemId);
+        enviarActualizacion(itemId, card.dataset.estado || 'pendiente');
+    }
+
     function filterCh(mode, btn) {
         document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
         if (btn) btn.classList.add('active');
