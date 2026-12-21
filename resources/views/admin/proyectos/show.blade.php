@@ -438,9 +438,15 @@
                                 <div style="display: flex; flex-direction: column; gap: 0.4rem;">
                                     <div style="display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center;">
                                         @if($obra->partes_general_path)
-                                            <a href="{{ route('admin.proyectos.obras.archivo', [$proyecto, $obra, 'partes']) }}" target="_blank" class="btn-icon" title="Ver cuadernillo de partes">
+                                            <a href="{{ route('admin.proyectos.obras.archivo', [$proyecto, $obra, 'partes']) }}" target="_blank" class="btn-icon" title="Ver cuadernillo consolidado (solo Admin)">
                                                 <i class="fa-solid fa-file-pdf" style="color: #f87171;"></i> Partes PDF
                                             </a>
+                                            <form action="{{ route('admin.proyectos.obras.separar_partes', [$proyecto, $obra]) }}" method="POST" style="display:inline;">
+                                                @csrf
+                                                <button type="submit" class="btn-icon" style="border-color: rgba(229,169,60,0.45); color: #f6d28b;" title="Extraer automáticamente las partes individuales por instrumento desde este PDF">
+                                                    <i class="fa-solid fa-wand-magic-sparkles"></i> Separar
+                                                </button>
+                                            </form>
                                         @else
                                             <span style="color: var(--text-muted); font-size: 0.78rem;">Sin PDF general</span>
                                         @endif

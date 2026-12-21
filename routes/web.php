@@ -80,6 +80,7 @@ Route::prefix('admin')->middleware('auth')->name('admin.')->group(function () {
     Route::put('/proyectos/{proyecto}/obras/{obra}', [ProyectoObrasController::class, 'update'])->name('proyectos.obras.update');
     Route::delete('/proyectos/{proyecto}/obras/{obra}', [ProyectoObrasController::class, 'destroy'])->name('proyectos.obras.destroy');
     Route::post('/proyectos/{proyecto}/obras/{obra}/partes', [ProyectoObrasController::class, 'storeParte'])->name('proyectos.obras.partes.store');
+    Route::post('/proyectos/{proyecto}/obras/{obra}/separar-partes', [ProyectoObrasController::class, 'separarPartes'])->name('proyectos.obras.separar_partes');
     Route::delete('/proyectos/{proyecto}/partes/{parte}', [ProyectoObrasController::class, 'destroyParte'])->name('proyectos.obras.partes.destroy');
     Route::get('/proyectos/{proyecto}/obras/{obra}/archivo/{tipo}', [ProyectoObrasController::class, 'servirArchivo'])->name('proyectos.obras.archivo');
     Route::get('/proyectos/{proyecto}/partes/{parte}/archivo', [ProyectoObrasController::class, 'servirParte'])->name('proyectos.partes.archivo');

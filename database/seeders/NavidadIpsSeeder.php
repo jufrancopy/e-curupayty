@@ -274,19 +274,28 @@ class NavidadIpsSeeder extends Seeder
                 "{$baseStorage}/full-score/{$slugObra}-full-score.pdf"
             );
 
+            $obraData = [
+                'orden' => $item['orden'],
+                'tipo' => $item['tipo'],
+                'tonalidad' => $item['tonalidad'],
+            ];
+            // Nunca sobrescribir con null archivos subidos manualmente desde el admin
+            if ($mp3Path !== null) {
+                $obraData['audio_path'] = $mp3Path;
+            }
+            if ($partesPath !== null) {
+                $obraData['partes_general_path'] = $partesPath;
+            }
+            if ($fullScorePath !== null) {
+                $obraData['full_score_path'] = $fullScorePath;
+            }
+
             $obra = ProyectoObra::updateOrCreate(
                 [
                     'proyecto_id' => $proyecto->id,
                     'titulo' => $item['titulo'],
                 ],
-                [
-                    'orden' => $item['orden'],
-                    'tipo' => $item['tipo'],
-                    'tonalidad' => $item['tonalidad'],
-                    'audio_path' => $mp3Path,
-                    'partes_general_path' => $partesPath,
-                    'full_score_path' => $fullScorePath,
-                ]
+                $obraData
             );
 
             // Importar partes individuales separadas por instrumento (para que cada músico vea SOLO su parte)

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Proyecto;
 use App\Models\ProyectoObra;
 use App\Models\ProyectoObraParte;
+use App\Services\PartesPdfSplitterService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -52,11 +53,19 @@ class ProyectoObrasController extends Controller
             $data['full_score_path'] = $request->file('full_score_file')->storeAs("{$base}/full-score", "{$slug}-full-score-" . time() . ".pdf", 'local');
         }
 
-        $proyecto->obras()->create($data);
+        $obra = $proyecto->obras()->create($data);
+
+        $msg = "Obra '{$validated['titulo']}' agregada al repertorio.";
+        if ($request->hasFile('partes_general_file')) {
+            $split = app(PartesPdfSplitterService::class)->splitForObra($proyecto, $obra);
+            if ($split['ok'] && $split['count'] > 0) {
+                $msg .= " Se separaron automáticamente {$split['count']} partes por instrumento.";
+            }
+        }
 
         return redirect()
             ->route('admin.proyectos.show', ['proyecto' => $proyecto, 'tab' => 'repertorio'])
-            ->with('success', "Obra '{$validated['titulo']}' agregada al repertorio.");
+            ->with('success', $msg);
     }
 
     public function update(Request $request, Proyecto $proyecto, ProyectoObra $obra)
@@ -103,9 +112,17 @@ class ProyectoObrasController extends Controller
 
         $obra->update($data);
 
+        $msg = "Obra '{$obra->titulo}' actualizada.";
+        if ($request->hasFile('partes_general_file')) {
+            $split = app(PartesPdfSplitterService::class)->splitForObra($proyecto, $obra);
+            if ($split['ok'] && $split['count'] > 0) {
+                $msg .= " Se separaron automáticamente {$split['count']} partes por instrumento.";
+            }
+        }
+
         return redirect()
             ->route('admin.proyectos.show', ['proyecto' => $proyecto, 'tab' => 'repertorio'])
-            ->with('success', "Obra '{$obra->titulo}' actualizada.");
+            ->with('success', $msg);
     }
 
     public function destroy(Proyecto $proyecto, ProyectoObra $obra)
@@ -145,6 +162,25 @@ class ProyectoObrasController extends Controller
         return redirect()
             ->route('admin.proyectos.show', ['proyecto' => $proyecto, 'tab' => 'repertorio'])
             ->with('success', "Parte '{$validated['instrumento']}' cargada para '{$obra->titulo}'.");
+    }
+
+    public function separarPartes(Proyecto $proyecto, ProyectoObra $obra, PartesPdfSplitterService $splitter)
+    {
+        abort_if($obra->proyecto_id !== $proyecto->id, 404);
+
+        $result = $splitter->splitForObra($proyecto, $obra);
+
+        if (!$result['ok']) {
+            return redirect()
+                ->route('admin.proyectos.show', ['proyecto' => $proyecto, 'tab' => 'repertorio'])
+                ->with('error', "No se pudieron separar las partes de '{$obra->titulo}': " . ($result['error'] ?? 'Error desconocido'));
+        }
+
+        $lista = implode(', ', $result['instruments']);
+
+        return redirect()
+            ->route('admin.proyectos.show', ['proyecto' => $proyecto, 'tab' => 'repertorio'])
+            ->with('success', "Se extrajeron {$result['count']} partes individuales para '{$obra->titulo}': {$lista}.");
     }
 
     public function destroyParte(Proyecto $proyecto, ProyectoObraParte $parte)
