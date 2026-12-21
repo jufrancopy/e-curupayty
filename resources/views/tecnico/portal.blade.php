@@ -412,14 +412,24 @@
                                 <i class="fa-solid fa-xmark"></i> No tengo
                             </button>
                         </div>
-                        <input
-                            type="text"
-                            class="tech-note-input"
-                            id="nota-tec-{{ $t->id }}"
-                            value="{{ $t->tecnico_nota }}"
-                            placeholder="Nota del técnico (opcional, ej: Traigo Samson / Falta pedestal)..."
-                            onchange="saveNotaTecnico({{ $t->id }})"
-                        >
+                        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; width:100%;">
+                            <input
+                                type="text"
+                                class="tech-note-input"
+                                id="mic-tipo-{{ $t->id }}"
+                                value="{{ $t->tipo_microfono }}"
+                                placeholder="🎙️ Detallar modelo de micrófono / línea (opcional)..."
+                                onchange="saveCamposTecnico({{ $t->id }})"
+                            >
+                            <input
+                                type="text"
+                                class="tech-note-input"
+                                id="nota-tec-{{ $t->id }}"
+                                value="{{ $t->tecnico_nota }}"
+                                placeholder="📝 Nota adicional del técnico (opcional)..."
+                                onchange="saveCamposTecnico({{ $t->id }})"
+                            >
+                        </div>
                     </div>
                 </div>
             @endforeach
@@ -472,6 +482,7 @@
     }
 
     async function enviarActualizacion(itemId, estado) {
+        const tipoMic = document.getElementById('mic-tipo-' + itemId)?.value ?? '';
         const nota = document.getElementById('nota-tec-' + itemId)?.value ?? '';
         try {
             const res = await fetch(`/acceso-tecnico/${techToken}/item/${itemId}`, {
@@ -481,7 +492,7 @@
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': csrfToken,
                 },
-                body: JSON.stringify({ estado, tecnico_nota: nota }),
+                body: JSON.stringify({ estado, tipo_microfono: tipoMic, tecnico_nota: nota }),
             });
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
@@ -496,7 +507,7 @@
                 document.getElementById('cnt-no').textContent = data.resumen.confirmados_no;
                 document.getElementById('cnt-pend').textContent = data.resumen.pendientes;
             }
-            showToast(data.estado === 'si' ? '✓ Marcado: Sí tengo micrófono' : (data.estado === 'no' ? '✗ Marcado: No tengo micrófono' : '✓ Nota guardada'));
+            showToast(data.estado === 'si' ? '✓ Guardado: Sí tengo micrófono' : (data.estado === 'no' ? '✗ Guardado: No tengo micrófono' : '✓ Detalle técnico guardado'));
         } catch (err) {
             showToast('⚠ Error al guardar, reintentá');
         }
@@ -509,7 +520,7 @@
         enviarActualizacion(itemId, estadoFinal);
     }
 
-    function saveNotaTecnico(itemId) {
+    function saveCamposTecnico(itemId) {
         const card = document.getElementById('ch-card-' + itemId);
         enviarActualizacion(itemId, card.dataset.estado || 'pendiente');
     }

@@ -36,6 +36,7 @@ class TecnicoPortalController extends Controller
 
         $validated = $request->validate([
             'estado' => 'required|in:si,no,pendiente',
+            'tipo_microfono' => 'nullable|string|max:140',
             'tecnico_nota' => 'nullable|string|max:255',
         ]);
 
@@ -50,6 +51,10 @@ class TecnicoPortalController extends Controller
             'tecnico_actualizado_at' => now(),
         ];
 
+        if ($request->has('tipo_microfono')) {
+            $updateData['tipo_microfono'] = $validated['tipo_microfono'] !== '' ? $validated['tipo_microfono'] : null;
+        }
+
         if ($request->has('tecnico_nota')) {
             $updateData['tecnico_nota'] = $validated['tecnico_nota'] !== '' ? $validated['tecnico_nota'] : null;
         }
@@ -62,6 +67,7 @@ class TecnicoPortalController extends Controller
                 'ok' => true,
                 'item_id' => $item->id,
                 'estado' => $validated['estado'],
+                'tipo_microfono' => $item->tipo_microfono,
                 'tecnico_nota' => $item->tecnico_nota,
                 'resumen' => $this->buildResumen($items),
             ]);
