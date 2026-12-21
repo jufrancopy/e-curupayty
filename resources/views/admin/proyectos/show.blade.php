@@ -886,6 +886,7 @@
                             </td>
                             <td>
                                 <div style="display: flex; gap: 0.3rem; flex-wrap: wrap;">
+                                    @if($t->requiere_plug)<span class="pill pill-cantado" style="font-size:0.7rem;">Plug</span>@endif
                                     @if($t->requiere_di)<span class="pill pill-instrumental" style="font-size:0.7rem;">DI</span>@endif
                                     @if($t->requiere_retorno)<span class="pill pill-lock" style="font-size:0.7rem;">Retorno</span>@endif
                                     @if($t->requiere_atril)<span class="pill pill-muted" style="font-size:0.7rem;">Atril</span>@endif
@@ -910,6 +911,7 @@
                                     'requiere_microfono' => $t->requiere_microfono,
                                     'tipo_microfono' => $t->tipo_microfono,
                                     'requiere_di' => $t->requiere_di,
+                                    'requiere_plug' => $t->requiere_plug,
                                     'requiere_retorno' => $t->requiere_retorno,
                                     'requiere_atril' => $t->requiere_atril,
                                     'requiere_silla' => $t->requiere_silla,
@@ -1531,6 +1533,9 @@
                     <input type="checkbox" name="requiere_di" value="1"> 🔌 Caja DI
                 </label>
                 <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem; cursor:pointer;">
+                    <input type="checkbox" name="requiere_plug" value="1"> 🔗 Plug / Línea
+                </label>
+                <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem; cursor:pointer;">
                     <input type="checkbox" name="requiere_retorno" value="1" checked> 🔊 Retorno
                 </label>
                 <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem; cursor:pointer;">
@@ -1595,6 +1600,9 @@
                 </label>
                 <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem; cursor:pointer;">
                     <input type="checkbox" name="requiere_di" id="edit-tec-di" value="1"> 🔌 Caja DI
+                </label>
+                <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem; cursor:pointer;">
+                    <input type="checkbox" name="requiere_plug" id="edit-tec-plug" value="1"> 🔗 Plug / Línea
                 </label>
                 <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem; cursor:pointer;">
                     <input type="checkbox" name="requiere_retorno" id="edit-tec-retorno" value="1"> 🔊 Retorno
@@ -1834,6 +1842,7 @@
         document.getElementById('edit-tec-mic-tipo').value = t.tipo_microfono || '';
         document.getElementById('edit-tec-mic').checked = !!t.requiere_microfono;
         document.getElementById('edit-tec-di').checked = !!t.requiere_di;
+        document.getElementById('edit-tec-plug').checked = !!t.requiere_plug;
         document.getElementById('edit-tec-retorno').checked = !!t.requiere_retorno;
         document.getElementById('edit-tec-atril').checked = !!t.requiere_atril;
         document.getElementById('edit-tec-silla').checked = !!t.requiere_silla;
