@@ -160,8 +160,8 @@ class NavidadIpsSeeder extends Seeder
                 'titulo' => 'Ha nacido en Belén (Niño Dios)',
                 'tipo' => 'cantado',
                 'tonalidad' => null,
-                'partes_match' => 'Ha nacido en Belen',
-                'mp3_match' => 'Ha nacido en Belen',
+                'partes_match' => 'Ha nacido el Ni',
+                'mp3_match' => 'Ha nacido el Ni',
                 'full_match' => 'Ha nacido el Ni',
             ],
             [
