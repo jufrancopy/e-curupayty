@@ -377,7 +377,7 @@
         details.tech-accordion[open] summary .chev { transform: rotate(180deg); }
         .chev { transition: transform 0.2s; color: var(--muted); font-size: 0.85rem; }
 
-        /* Sticky Bottom Audio Practice Player */
+        /* Sticky Bottom Audio Practice Player (siempre accesible, incluso sobre el visor de partituras) */
         .sticky-player {
             position: fixed;
             left: 0;
@@ -385,9 +385,9 @@
             bottom: 0;
             background: rgba(10, 14, 22, 0.97);
             backdrop-filter: blur(16px);
-            border-top: 1px solid rgba(229, 169, 60, 0.4);
+            border-top: 1px solid rgba(229, 169, 60, 0.45);
             padding: 0.7rem 0.9rem calc(0.75rem + env(safe-area-inset-bottom));
-            z-index: 60;
+            z-index: 120;
             display: none;
             box-shadow: 0 -12px 35px rgba(0, 0, 0, 0.75);
         }
@@ -493,7 +493,7 @@
             flex: 1;
             overflow: auto;
             -webkit-overflow-scrolling: touch;
-            padding: 0.75rem;
+            padding: 0.75rem 0.75rem calc(130px + env(safe-area-inset-bottom));
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -668,7 +668,7 @@
 
                     <div class="track-actions">
                         @if($obra['tiene_parte'])
-                            <button type="button" class="btn-pdf" onclick="openPdfViewer(@js($obra['parte_ver_url']), @js($obra['titulo'] . ' — ' . $obra['parte_label']), @js($obra['parte_descargar_url']))">
+                            <button type="button" class="btn-pdf" onclick="openPdfViewer({{ $idx }})">
                                 <i class="fa-solid fa-book-open"></i> Leer Parte
                             </button>
                             <a href="{{ $obra['parte_descargar_url'] }}" class="btn-dl" title="Descargar PDF">
@@ -738,6 +738,7 @@
                 <div id="player-sub" style="font-size: 0.72rem; color: var(--muted);">Audio de referencia</div>
             </div>
             <div class="player-controls">
+                <button type="button" class="ctrl-btn" onclick="skipSeconds(-5)" title="Retroceder 5 segundos" style="font-size:0.72rem; font-weight:700;">−5s</button>
                 <button type="button" class="ctrl-btn" onclick="prevTrack()" title="Anterior"><i class="fa-solid fa-backward-step"></i></button>
                 <button type="button" class="ctrl-btn primary" onclick="togglePlay()" id="master-play-btn" title="Reproducir / Pausar"><i class="fa-solid fa-play"></i></button>
                 <button type="button" class="ctrl-btn" onclick="nextTrack()" title="Siguiente"><i class="fa-solid fa-forward-step"></i></button>
@@ -868,6 +869,31 @@
         }
     }
 
+    function skipSeconds(delta) {
+        if (isFinite(audioEl.duration)) {
+            audioEl.currentTime = Math.max(0, Math.min(audioEl.duration, audioEl.currentTime + delta));
+        }
+    }
+
+    function loadTrackPaused(idx) {
+        const track = tracks[idx];
+        if (!track || !track.tiene_audio) return;
+        if (currentIdx === idx) {
+            stickyPlayer.classList.add('visible');
+            return;
+        }
+        currentIdx = idx;
+        audioEl.src = track.audio_url;
+        audioEl.playbackRate = speeds[speedIdx];
+        document.getElementById('player-title').textContent = `${track.orden}. ${track.titulo}`;
+        document.getElementById('player-sub').textContent = `${track.tipo_label}${track.tonalidad ? ' · Tono ' + track.tonalidad : ''}`;
+        progressBar.value = 0;
+        timeCur.textContent = '0:00';
+        timeDur.textContent = '0:00';
+        stickyPlayer.classList.add('visible');
+        updateIcons();
+    }
+
     audioEl.addEventListener('timeupdate', () => {
         if (isFinite(audioEl.duration) && audioEl.duration > 0) {
             progressBar.value = (audioEl.currentTime / audioEl.duration) * 100;
@@ -923,7 +949,23 @@
         document.getElementById('pdf-status').textContent = `${currentPdfDoc.numPages} pág. · ${Math.round((currentPdfScale / 1.4) * 100)}%`;
     }
 
-    async function openPdfViewer(viewUrl, title, downloadUrl) {
+    async function openPdfViewer(idx) {
+        const track = tracks[idx];
+        if (!track || !track.tiene_parte) return;
+
+        const viewUrl = track.parte_ver_url;
+        const title = `${track.orden}. ${track.titulo} — ${track.parte_label}`;
+        const downloadUrl = track.parte_descargar_url;
+
+        // Mostrar los controles de audio flotando sobre la partitura (listo para reproducir esta obra)
+        if (track.tiene_audio) {
+            if (currentIdx !== idx) {
+                loadTrackPaused(idx);
+            } else {
+                stickyPlayer.classList.add('visible');
+            }
+        }
+
         document.getElementById('pdf-modal-title').textContent = title;
         document.getElementById('pdf-modal-newtab').href = viewUrl;
         document.getElementById('pdf-modal-dl').href = downloadUrl;
