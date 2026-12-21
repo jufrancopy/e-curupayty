@@ -80,7 +80,7 @@ class ProyectoMusico extends Model
         $hora = $proyecto && $proyecto->hora ? " a las {$proyecto->hora}" : '';
 
         $mensaje = "Hola {$this->nombre} 🎻✨\n\n"
-            . "Te comparto tu acceso personal para el proyecto *{$proyecto->nombre}* (Ensamble Curupayty).\n"
+            . "Te comparto tu acceso personal para el proyecto *{$proyecto->nombre}*.\n"
             . ($fecha ? "📅 {$fecha}{$hora}\n" : '')
             . "🎼 Tu parte asignada: *{$this->parte_asignada}*\n\n"
             . "Ingresá desde este enlace mágico para escuchar los audios de referencia, leer/descargar tus partituras y ver los detalles técnicos:\n"

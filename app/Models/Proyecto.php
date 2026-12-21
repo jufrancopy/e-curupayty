@@ -116,7 +116,7 @@ class Proyecto extends Model
             return null;
         }
 
-        return asset('storage/' . ltrim($this->flyer_path, '/'));
+        return url('storage/' . ltrim($this->flyer_path, '/'));
     }
 
     public static function formatGs(int|float|null $amount): string

@@ -3,7 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $proyecto->nombre }} — Acceso Músico · Ensamble Curupayty</title>
+    <title>Proyecto: {{ $proyecto->nombre }} — Acceso Músico</title>
+
+    {{-- Open Graph / WhatsApp Preview con el Flyer del Proyecto --}}
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Proyecto {{ $proyecto->nombre }}">
+    <meta property="og:title" content="Proyecto: {{ $proyecto->nombre }}">
+    <meta property="og:description" content="📅 {{ $proyecto->fecha_formateada }}{{ $proyecto->hora ? ' · ' . $proyecto->hora : '' }} — Audios MP3, partituras ({{ $musicoSeguro['parte_asignada'] }}) y detalles técnicos.">
+    <meta property="og:url" content="{{ url()->current() }}">
+    @if($proyecto->flyer_url)
+        <meta property="og:image" content="{{ $proyecto->flyer_url }}">
+        <meta property="og:image:secure_url" content="{{ $proyecto->flyer_url }}">
+        <meta property="og:image:alt" content="Flyer {{ $proyecto->nombre }}">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="Proyecto: {{ $proyecto->nombre }}">
+        <meta name="twitter:description" content="📅 {{ $proyecto->fecha_formateada }}{{ $proyecto->hora ? ' · ' . $proyecto->hora : '' }} — Acceso personal de partituras y audios MP3.">
+        <meta name="twitter:image" content="{{ $proyecto->flyer_url }}">
+    @endif
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -421,9 +437,11 @@
 <div class="container">
     <header class="top-brand">
         <div class="brand-left">
-            <img src="{{ asset('images/logo_curupayty.png') }}" alt="Ensamble Curupayty">
+            <div style="width: 40px; height: 40px; border-radius: 10px; background: rgba(229, 169, 60, 0.14); border: 1px solid rgba(229, 169, 60, 0.45); display: flex; align-items: center; justify-content: center; color: var(--gold-light); font-size: 1.1rem;">
+                <i class="fa-solid fa-music"></i>
+            </div>
             <div>
-                <div style="font-family: 'Cinzel', serif; font-weight: 800; font-size: 0.95rem; letter-spacing: 0.08em;">ENSAMBLE CURUPAYTY</div>
+                <div style="font-family: 'Cinzel', serif; font-weight: 800; font-size: 0.95rem; letter-spacing: 0.08em;">PROYECTO · {{ mb_strtoupper($proyecto->nombre) }}</div>
                 <div style="font-size: 0.7rem; color: var(--gold); text-transform: uppercase; letter-spacing: 0.12em;">Portal de Atril · Acceso Mágico</div>
             </div>
         </div>
@@ -559,7 +577,7 @@
 
             @if($proyecto->notas_musicos)
                 <div style="background: rgba(229, 169, 60, 0.08); border-left: 3px solid var(--gold); padding: 0.85rem 1rem; border-radius: 6px; margin-bottom: 1rem; font-size: 0.9rem; line-height: 1.55;">
-                    <strong style="color: var(--gold-light); display: block; margin-bottom: 0.25rem;">Indicaciones para el Ensamble:</strong>
+                    <strong style="color: var(--gold-light); display: block; margin-bottom: 0.25rem;">Indicaciones para los Músicos:</strong>
                     {!! nl2br(e($proyecto->notas_musicos)) !!}
                 </div>
             @endif

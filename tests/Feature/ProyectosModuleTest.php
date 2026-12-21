@@ -144,10 +144,11 @@ class ProyectosModuleTest extends TestCase
 
         $this->get(route('musico.portal', ['token' => $musico->magic_token]))
             ->assertOk()
-            ->assertSee('Navidad IPS (2026)')
+            ->assertSee('Proyecto: Navidad IPS (2026)')
             ->assertSee('Maura Mármol')
             ->assertSee('Noche de Paz')
             ->assertSee('Leer Parte')
+            ->assertDontSee('Ensamble Curupayty')
             ->assertDontSee('150.000')
             ->assertDontSee('2.000.000')
             ->assertDontSee('Paul de Music Hall')
