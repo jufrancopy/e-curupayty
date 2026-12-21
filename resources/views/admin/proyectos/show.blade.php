@@ -827,7 +827,7 @@
                     <tr>
                         <th style="width: 55px;">Ch</th>
                         <th>Instrumento / Músico</th>
-                        <th>Microfoneado</th>
+                        <th>Amplificación</th>
                         <th>Respuesta Técnico</th>
                         <th>Atril</th>
                         <th>Tipo Micrófono / Línea</th>
@@ -854,10 +854,19 @@
                             <td>
                                 <form action="{{ route('admin.proyectos.tecnica.toggle_microfono', [$proyecto, $t]) }}" method="POST" style="display:inline;">
                                     @csrf
-                                    <button type="submit" class="pill {{ $t->requiere_microfono ? 'pill-ok' : 'pill-muted' }}" style="cursor:pointer;" title="Clic para alternar Sí / No">
-                                        <i class="fa-solid {{ $t->requiere_microfono ? 'fa-microphone' : 'fa-microphone-slash' }}"></i>
-                                        {{ $t->requiere_microfono ? 'SÍ Microfoneado' : 'NO (Acústico / DI)' }}
-                                    </button>
+                                    @if($t->requiere_microfono)
+                                        <button type="submit" class="pill pill-ok" style="cursor:pointer;" title="Clic para quitar micrófono">
+                                            <i class="fa-solid fa-microphone"></i> Microfoneado
+                                        </button>
+                                    @elseif($t->requiere_plug || $t->requiere_di)
+                                        <button type="submit" class="pill pill-cantado" style="cursor:pointer;" title="Amplificado por línea (Plug / DI). Clic para cambiar a Microfoneado">
+                                            <i class="fa-solid fa-plug"></i> Por Plug / Línea
+                                        </button>
+                                    @else
+                                        <button type="submit" class="pill pill-muted" style="cursor:pointer;" title="Clic para activar Microfoneado">
+                                            <i class="fa-solid fa-volume-xmark"></i> Sin amplificar
+                                        </button>
+                                    @endif
                                 </form>
                             </td>
                             <td>

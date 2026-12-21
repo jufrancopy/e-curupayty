@@ -397,7 +397,9 @@
                     {{-- Control interactivo para el técnico --}}
                     <div class="tech-check-box">
                         <div class="tech-toggle-group">
-                            <span style="font-size:0.78rem; color:var(--muted); align-self:center; margin-right:0.25rem;">¿Tenés micrófono?</span>
+                            <span style="font-size:0.78rem; color:var(--muted); align-self:center; margin-right:0.25rem;">
+                                {{ (!$t->requiere_microfono && ($t->requiere_plug || $t->requiere_di)) ? '¿Tenés Plug / DI?' : '¿Tenés micrófono?' }}
+                            </span>
                             <button
                                 type="button"
                                 class="tech-btn {{ $estadoTec === 'si' ? 'active-si' : '' }}"
