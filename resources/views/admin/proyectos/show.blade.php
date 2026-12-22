@@ -1091,7 +1091,7 @@
                     <input type="text" name="hora_prueba_sonido" class="form-control" value="{{ old('hora_prueba_sonido', $proyecto->hora_prueba_sonido) }}">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Vestimenta / Dress Code</label>
+                    <label class="form-label">Vestimenta / Resumen</label>
                     <input type="text" name="vestimenta" class="form-control" value="{{ old('vestimenta', $proyecto->vestimenta) }}">
                 </div>
                 <div class="form-group">
@@ -1102,6 +1102,22 @@
                     <label class="form-label">Teléfono Técnico</label>
                     <input type="text" name="telefono_tecnico" class="form-control" value="{{ old('telefono_tecnico', $proyecto->telefono_tecnico) }}">
                 </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; background: rgba(229,169,60,0.06); border: 1px solid rgba(229,169,60,0.25); border-radius: 10px; padding: 1rem; margin-bottom: 1.25rem;">
+                <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" style="color:#f6d28b;"><i class="fa-solid fa-user-tie"></i> Tenida — Hombres</label>
+                    <input type="text" name="tenida_hombres" class="form-control" value="{{ old('tenida_hombres', $proyecto->tenida_hombres) }}" placeholder="Ej: Camisa, pantalón, media y zapatos negros">
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" style="color:#f6d28b;"><i class="fa-solid fa-person-dress"></i> Tenida — Mujeres</label>
+                    <input type="text" name="tenida_mujeres" class="form-control" value="{{ old('tenida_mujeres', $proyecto->tenida_mujeres) }}" placeholder="Ej: Vestidos negros">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" style="color:#f6d28b;"><i class="fa-regular fa-clock"></i> Cronología / Horarios del Día (una línea por horario, formato: <code>17:00 hs | Actividad</code>)</label>
+                <textarea name="cronologia" rows="4" class="form-control" placeholder="17:00 hs | Ensayamos en el 8vo piso&#10;18:00 hs | Ensamblamos con el vocalista&#10;19:00 hs | Prueba de sonido&#10;20:00 hs | Concierto">{{ old('cronologia', $proyecto->cronologia) }}</textarea>
             </div>
 
             <div class="form-group">

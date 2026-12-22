@@ -29,6 +29,9 @@ class Proyecto extends Model
         'descripcion',
         'hora_prueba_sonido',
         'vestimenta',
+        'tenida_hombres',
+        'tenida_mujeres',
+        'cronologia',
         'contacto_tecnico',
         'telefono_tecnico',
         'rider_tecnico',
@@ -203,6 +206,36 @@ class Proyecto extends Model
         }
 
         return url('storage/' . ltrim($this->flyer_path, '/'));
+    }
+
+    /**
+     * Parse multiline cronologia ("17:00 hs | Ensayamos en el 8vo piso") into structured rows.
+     *
+     * @return array<int, array{hora: string, actividad: string}>
+     */
+    public function getCronologiaItemsAttribute(): array
+    {
+        if (empty($this->cronologia)) {
+            return [];
+        }
+
+        $items = [];
+        foreach (preg_split('/\r\n|\r|\n/', trim($this->cronologia)) as $line) {
+            $line = ltrim(trim($line), "*•- ");
+            if ($line === '') {
+                continue;
+            }
+            if (str_contains($line, '|')) {
+                [$hora, $actividad] = array_map('trim', explode('|', $line, 2));
+                $items[] = ['hora' => $hora, 'actividad' => $actividad];
+            } elseif (preg_match('/^(\d{1,2}:\d{2}\s*(?:hs|h)?)\s*[:\-–]\s*(.+)$/i', $line, $m)) {
+                $items[] = ['hora' => trim($m[1]), 'actividad' => trim($m[2])];
+            } else {
+                $items[] = ['hora' => '', 'actividad' => $line];
+            }
+        }
+
+        return $items;
     }
 
     public static function formatGs(int|float|null $amount): string

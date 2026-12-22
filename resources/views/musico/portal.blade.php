@@ -360,6 +360,84 @@
             color: var(--gold-light);
         }
 
+        /* Tenida y Cronología del Día */
+        .day-info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.1rem;
+        }
+        .tenida-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.7rem;
+            padding: 0.65rem 0.75rem;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            margin-bottom: 0.55rem;
+            font-size: 0.88rem;
+            line-height: 1.45;
+        }
+        .tenida-row:last-child { margin-bottom: 0; }
+        .tenida-ico {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            background: rgba(229, 169, 60, 0.14);
+            border: 1px solid rgba(229, 169, 60, 0.35);
+            color: var(--gold-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 0.9rem;
+        }
+        .timeline {
+            position: relative;
+            padding-left: 1.35rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.7rem;
+        }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 5px;
+            top: 8px;
+            bottom: 8px;
+            width: 2px;
+            background: linear-gradient(180deg, rgba(229, 169, 60, 0.6), rgba(229, 169, 60, 0.15));
+        }
+        .timeline-item {
+            position: relative;
+            display: flex;
+            align-items: baseline;
+            gap: 0.65rem;
+            font-size: 0.88rem;
+            line-height: 1.4;
+        }
+        .timeline-dot {
+            position: absolute;
+            left: -1.35rem;
+            top: 5px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #0e131d;
+            border: 2px solid var(--gold);
+        }
+        .timeline-item.highlight .timeline-dot {
+            background: var(--gold);
+            box-shadow: 0 0 10px rgba(229, 169, 60, 0.8);
+        }
+        .timeline-hora {
+            font-weight: 800;
+            color: var(--gold-light);
+            white-space: nowrap;
+            min-width: 72px;
+        }
+
         /* Collapsible Tech Details */
         details.tech-accordion summary {
             list-style: none;
@@ -616,6 +694,61 @@
             @endif
         </div>
     </section>
+
+    {{-- TENIDA Y CRONOLOGÍA DEL DÍA --}}
+    @if($proyecto->tenida_hombres || $proyecto->tenida_mujeres || !empty($proyecto->cronologia_items))
+        <div class="day-info-grid">
+            @if($proyecto->tenida_hombres || $proyecto->tenida_mujeres)
+                <section class="section-card" style="margin-bottom: 0; border-color: rgba(229, 169, 60, 0.3);">
+                    <div class="section-title" style="margin-bottom: 0.75rem;">
+                        <span><i class="fa-solid fa-shirt"></i> Tenida Oficial</span>
+                    </div>
+                    @if($proyecto->tenida_hombres)
+                        <div class="tenida-row">
+                            <div class="tenida-ico"><i class="fa-solid fa-user-tie"></i></div>
+                            <div>
+                                <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold-light); font-weight: 700;">Hombres</div>
+                                <div style="color: #f1f5f9;">{{ $proyecto->tenida_hombres }}</div>
+                            </div>
+                        </div>
+                    @endif
+                    @if($proyecto->tenida_mujeres)
+                        <div class="tenida-row">
+                            <div class="tenida-ico"><i class="fa-solid fa-person-dress"></i></div>
+                            <div>
+                                <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold-light); font-weight: 700;">Mujeres</div>
+                                <div style="color: #f1f5f9;">{{ $proyecto->tenida_mujeres }}</div>
+                            </div>
+                        </div>
+                    @endif
+                </section>
+            @endif
+
+            @if(!empty($proyecto->cronologia_items))
+                <section class="section-card" style="margin-bottom: 0; border-color: rgba(229, 169, 60, 0.3);">
+                    <div class="section-title" style="margin-bottom: 0.75rem;">
+                        <span><i class="fa-regular fa-clock"></i> Cronología del Día</span>
+                    </div>
+                    <div class="timeline">
+                        @foreach($proyecto->cronologia_items as $ci)
+                            @php
+                                $esConcierto = str_contains(mb_strtolower($ci['actividad']), 'concierto');
+                            @endphp
+                            <div class="timeline-item {{ $esConcierto ? 'highlight' : '' }}">
+                                <span class="timeline-dot"></span>
+                                @if($ci['hora'])
+                                    <span class="timeline-hora">{{ $ci['hora'] }}</span>
+                                @endif
+                                <span style="{{ $esConcierto ? 'color:#f6d28b; font-weight:700;' : 'color:#e2e8f0;' }}">
+                                    {{ $ci['actividad'] }}
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+        </div>
+    @endif
 
     {{-- REPERTORIO Y PARTITURAS --}}
     <section class="section-card">
