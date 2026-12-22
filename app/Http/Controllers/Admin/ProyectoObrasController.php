@@ -225,6 +225,62 @@ class ProyectoObrasController extends Controller
         ])->deleteFileAfterSend(true);
     }
 
+    public function imprimirPartes(Request $request, Proyecto $proyecto, PartesPdfSplitterService $pdfService)
+    {
+        $soloMarcadas = $request->boolean('solo_marcadas', true);
+        $instrumento = trim((string) $request->query('instrumento', ''));
+
+        $query = $proyecto->obras()
+            ->with('partes')
+            ->where('activa', true)
+            ->orderBy('orden')
+            ->orderBy('id');
+
+        if ($soloMarcadas) {
+            $query->where('para_imprimir', true);
+        }
+
+        $obras = $query->get();
+        $inputPaths = [];
+        $needleSlug = $instrumento !== '' ? Str::slug($instrumento) : '';
+
+        foreach ($obras as $obra) {
+            if ($needleSlug !== '') {
+                $parte = $obra->partes->first(fn ($p) => $p->archivo_path && Str::slug($p->instrumento) === $needleSlug);
+                if ($parte && Storage::disk('local')->exists($parte->archivo_path)) {
+                    $inputPaths[] = Storage::disk('local')->path($parte->archivo_path);
+                }
+            } else {
+                if ($obra->partes_general_path && Storage::disk('local')->exists($obra->partes_general_path)) {
+                    $inputPaths[] = Storage::disk('local')->path($obra->partes_general_path);
+                }
+            }
+        }
+
+        if (empty($inputPaths)) {
+            $label = $instrumento !== '' ? "para '{$instrumento}'" : 'generales';
+            return redirect()
+                ->route('admin.proyectos.show', ['proyecto' => $proyecto, 'tab' => 'repertorio'])
+                ->with('error', "No hay partes {$label} disponibles en las obras marcadas para imprimir.");
+        }
+
+        $outPath = storage_path('app/private/tmp-partes-' . $proyecto->id . '-' . time() . '.pdf');
+        $res = $pdfService->mergePdfs($inputPaths, $outPath);
+
+        if (!$res['ok']) {
+            return redirect()
+                ->route('admin.proyectos.show', ['proyecto' => $proyecto, 'tab' => 'repertorio'])
+                ->with('error', 'No se pudo generar el PDF de partes unido: ' . ($res['error'] ?? 'Error'));
+        }
+
+        $instSuffix = $needleSlug !== '' ? $needleSlug : 'todas-consolidado';
+        $filename = Str::slug($proyecto->nombre) . "-partes-{$instSuffix}.pdf";
+
+        return response()->download($outPath, $filename, [
+            'Content-Type' => 'application/pdf',
+        ])->deleteFileAfterSend(true);
+    }
+
     public function reordenar(Request $request, Proyecto $proyecto)
     {
         $validated = $request->validate([

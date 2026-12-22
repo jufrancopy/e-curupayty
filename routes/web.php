@@ -85,6 +85,7 @@ Route::prefix('admin')->middleware('auth')->name('admin.')->group(function () {
     Route::post('/proyectos/{proyecto}/obras/{obra}/toggle-activa', [ProyectoObrasController::class, 'toggleActiva'])->name('proyectos.obras.toggle_activa');
     Route::post('/proyectos/{proyecto}/obras/{obra}/toggle-imprimir', [ProyectoObrasController::class, 'toggleImprimir'])->name('proyectos.obras.toggle_imprimir');
     Route::get('/proyectos/{proyecto}/imprimir-master', [ProyectoObrasController::class, 'imprimirMaster'])->name('proyectos.imprimir_master');
+    Route::get('/proyectos/{proyecto}/imprimir-partes', [ProyectoObrasController::class, 'imprimirPartes'])->name('proyectos.imprimir_partes');
     Route::delete('/proyectos/{proyecto}/obras/{obra}', [ProyectoObrasController::class, 'destroy'])->name('proyectos.obras.destroy');
     Route::get('/proyectos/{proyecto}/guion-presentadora', [PresentadoraPortalController::class, 'exportarAdmin'])->name('proyectos.guion_exportar');
     Route::post('/proyectos/{proyecto}/obras/{obra}/partes', [ProyectoObrasController::class, 'storeParte'])->name('proyectos.obras.partes.store');

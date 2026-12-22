@@ -425,6 +425,9 @@
                     <a href="{{ route('admin.proyectos.imprimir_master', ['proyecto' => $proyecto, 'solo_marcadas' => 1]) }}" class="btn-outline btn-sm" style="border-color: rgba(229,169,60,0.5); color: #f6d28b;" title="Une en un solo PDF todos los Full Scores (Master) marcados para imprimir, en el orden exacto">
                         <i class="fa-solid fa-print"></i> Unir Master Marcadas (<span id="master-marcadas-count">{{ $marcadasCount }}</span>)
                     </a>
+                    <button type="button" class="btn-outline btn-sm" style="border-color: rgba(74,222,128,0.45); color: #4ade80;" onclick="openModal('modal-imprimir-partes')" title="Unir en un solo PDF las partes individuales (por instrumento o todas) de las obras marcadas en orden">
+                        <i class="fa-solid fa-layer-group"></i> Imprimir Partes Marcadas
+                    </button>
                     <a href="{{ route('admin.proyectos.imprimir_master', ['proyecto' => $proyecto, 'solo_marcadas' => 0]) }}" class="btn-outline btn-sm" title="Une en un solo PDF todos los Full Scores activos en orden">
                         <i class="fa-solid fa-book"></i> Unir Todo Master
                     </a>
@@ -1275,6 +1278,42 @@
 {{-- ===================================================================== --}}
 {{-- MODALES                                                               --}}
 {{-- ===================================================================== --}}
+
+{{-- Modal: Imprimir Partes Marcadas por Instrumento --}}
+<div id="modal-imprimir-partes" class="modal-backdrop">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 style="color: #4ade80; font-size: 1.08rem;"><i class="fa-solid fa-print"></i> Imprimir Partes Marcadas en Orden</h3>
+            <button type="button" class="btn-icon" onclick="closeModal('modal-imprimir-partes')">&times;</button>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+            Elegí un instrumento para descargar <strong>1 solo PDF unido</strong> con todas las obras activas marcadas con <strong>🖨️ Imprimir</strong> en el orden exacto del programa:
+        </p>
+
+        @php
+            $instrumentosUnicos = $proyecto->obras
+                ->flatMap(fn($o) => $o->partes->pluck('instrumento'))
+                ->unique()
+                ->sort()
+                ->values();
+        @endphp
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 0.6rem; margin-bottom: 1.15rem;">
+            @foreach($instrumentosUnicos as $inst)
+                <a href="{{ route('admin.proyectos.imprimir_partes', ['proyecto' => $proyecto, 'instrumento' => $inst, 'solo_marcadas' => 1]) }}" class="btn-outline" style="justify-content: center; border-color: rgba(229,169,60,0.35); color: #f6d28b; padding: 0.65rem 0.8rem;">
+                    <i class="fa-solid fa-file-pdf" style="color:#4ade80;"></i> {{ $inst }}
+                </a>
+            @endforeach
+        </div>
+
+        <div style="border-top: 1px solid var(--border-color); padding-top: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem;">
+            <a href="{{ route('admin.proyectos.imprimir_partes', ['proyecto' => $proyecto, 'solo_marcadas' => 1]) }}" class="btn-gold btn-sm">
+                <i class="fa-solid fa-layer-group"></i> Todas las Partes Marcadas (Consolidado)
+            </a>
+            <button type="button" class="btn-outline btn-sm" onclick="closeModal('modal-imprimir-partes')">Cerrar</button>
+        </div>
+    </div>
+</div>
 
 {{-- Modal: Nueva Obra --}}
 <div id="modal-nueva-obra" class="modal-backdrop">
