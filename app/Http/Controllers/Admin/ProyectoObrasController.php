@@ -140,10 +140,12 @@ class ProyectoObrasController extends Controller
         $obra->update(['activa' => !$obra->activa]);
 
         if ($request->expectsJson()) {
+            $count = $proyecto->obras()->where('activa', true)->where('para_imprimir', true)->whereNotNull('full_score_path')->count();
             return response()->json([
                 'ok' => true,
                 'id' => $obra->id,
                 'activa' => $obra->activa,
+                'marcadas_count' => $count,
             ]);
         }
 

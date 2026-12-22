@@ -1291,17 +1291,29 @@
         </p>
 
         @php
-            $instrumentosUnicos = $proyecto->obras
+            $obrasActivasMarcadas = $proyecto->obras
+                ->where('activa', true)
+                ->where('para_imprimir', true)
+                ->values();
+            $instrumentosUnicos = $obrasActivasMarcadas
                 ->flatMap(fn($o) => $o->partes->pluck('instrumento'))
                 ->unique()
                 ->sort()
                 ->values();
         @endphp
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 0.6rem; margin-bottom: 1.15rem;">
+        <div style="background: rgba(74,222,128,0.07); border: 1px solid rgba(74,222,128,0.28); border-radius: 8px; padding: 0.65rem 0.85rem; margin-bottom: 1rem; font-size: 0.8rem; color: #cbd5e1;">
+            <strong style="color:#4ade80;">✓ Solo obras activas y marcadas ({{ $obrasActivasMarcadas->count() }}):</strong>
+            las obras <em>Inactivas</em> se excluyen automáticamente.
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 0.6rem; margin-bottom: 1.15rem;">
             @foreach($instrumentosUnicos as $inst)
+                @php
+                    $cntInst = $obrasActivasMarcadas->filter(fn($o) => $o->partes->contains(fn($p) => \Illuminate\Support\Str::slug($p->instrumento) === \Illuminate\Support\Str::slug($inst)))->count();
+                @endphp
                 <a href="{{ route('admin.proyectos.imprimir_partes', ['proyecto' => $proyecto, 'instrumento' => $inst, 'solo_marcadas' => 1]) }}" class="btn-outline" style="justify-content: center; border-color: rgba(229,169,60,0.35); color: #f6d28b; padding: 0.65rem 0.8rem;">
-                    <i class="fa-solid fa-file-pdf" style="color:#4ade80;"></i> {{ $inst }}
+                    <i class="fa-solid fa-file-pdf" style="color:#4ade80;"></i> {{ $inst }} <span style="opacity:0.75; font-size:0.75rem;">({{ $cntInst }})</span>
                 </a>
             @endforeach
         </div>
@@ -2045,6 +2057,10 @@
             if (row) row.style.opacity = data.activa ? '1' : '0.45';
             btn.className = 'pill ' + (data.activa ? 'pill-ok' : 'pill-muted');
             btn.textContent = data.activa ? '● Activa' : '○ Inactiva';
+            const cnt = document.getElementById('master-marcadas-count');
+            if (cnt && typeof data.marcadas_count !== 'undefined') {
+                cnt.textContent = data.marcadas_count;
+            }
         } catch (err) {
             alert('Error al cambiar estado de la obra.');
         } finally {
